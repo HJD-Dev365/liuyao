@@ -1,0 +1,3644 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="referrer" content="no-referrer">
+    <!-- 内容安全策略：禁止加载任何外部脚本/资源，远端 API 仅允许 HTTPS（保留本机回环用于 Ollama 等本地模型） -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https: http://localhost:11434 http://127.0.0.1:11434 http://[::1]:11434; base-uri 'none'; form-action 'none';">
+    <title>六爻铜钱占卜 · 纳甲筮法</title>
+    <style>
+        /* =========================================================
+           基础变量与新中式水墨宣纸配色（零外部依赖，离线可用）
+           ========================================================= */
+        :root {
+            --bg-paper: #F7F2E8;
+            --bg-paper-soft: #F4EFE4;
+            --bg-nav: #F9F5EC;
+            --bg-card: #FFFCF7;
+            --bg-chip: #EFE8D8;
+            --ink-black: #2C2C2C;
+            --ink-body: #3A352E;
+            --ink-mid: #5A544C;
+            --ink-light: #6B655C;
+            --ink-muted: #8C8375;
+            --ink-faint: #9A9081;
+            --border-main: #DDD4C4;
+            --border-soft: #EAE3D2;
+            --border-gold: #D4C39A;
+            --bronze-dark: #8C6214;
+            --bronze-deep: #5E400A;
+            --bronze-main: #B8860B;
+            --bronze-light: #D4AF37;
+            --cinnabar: #C0392B;
+            --cinnabar-dark: #962D22;
+            --cinnabar-bg: #F9EAE8;
+            --cinnabar-border: #E8C5C0;
+            --ok-green: #2E7D32;
+            --ok-bg: #EEF7EE;
+            --ok-border: #C8E6C9;
+            --warn-bg: #FFF6E5;
+            --warn-border: #E6C78A;
+            --warn-ink: #7A500B;
+            --err-bg: #FDF2F2;
+            --err-border: #F2C6C6;
+            --shadow-card: 0 18px 42px rgba(44, 34, 18, 0.12);
+            --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+            --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            min-height: 100%;
+        }
+
+        body {
+            background-color: var(--bg-paper);
+            color: var(--ink-black);
+            font-family: var(--font-serif);
+            background-image:
+                radial-gradient(rgba(184, 134, 11, 0.05) 1px, transparent 0),
+                radial-gradient(rgba(44, 44, 44, 0.028) 1px, transparent 0);
+            background-size: 24px 24px;
+            background-position: 0 0, 12px 12px;
+            -webkit-tap-highlight-color: transparent;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            line-height: 1.5;
+        }
+
+        button, input, textarea {
+            font-family: inherit;
+            color: inherit;
+        }
+
+        button {
+            border: none;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .truncate {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* 主容器：移动端铺满，桌面端居中精致卡片 */
+        .app-shell {
+            width: 100%;
+            max-width: 480px;
+            min-height: 100vh;
+            min-height: 100dvh;
+            background-color: var(--bg-card);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        @media (min-width: 520px) {
+            body {
+                padding: 24px 16px;
+            }
+            .app-shell {
+                min-height: 820px;
+                border-radius: 18px;
+                border: 1px solid var(--border-main);
+                box-shadow: var(--shadow-card);
+                overflow: clip;
+            }
+        }
+
+        /* 顶部导航栏 */
+        .app-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: calc(12px + env(safe-area-inset-top)) 14px 12px;
+            border-bottom: 1px solid #E5DEC9;
+            background-color: var(--bg-nav);
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .brand-title {
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--ink-black);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 9px;
+            color: var(--ink-mid);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transition: background-color 0.16s ease;
+        }
+
+        .icon-btn:hover {
+            background-color: var(--bg-chip);
+        }
+
+        .icon-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .icon-btn.muted {
+            color: #9E9589;
+        }
+
+        .history-badge {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            min-width: 16px;
+            height: 16px;
+            padding: 0 4px;
+            background-color: var(--cinnabar);
+            color: #fff;
+            font-family: var(--font-sans);
+            font-size: 10px;
+            font-weight: 700;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+
+        .api-dot {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--ok-green);
+            box-shadow: 0 0 0 2px var(--bg-nav);
+        }
+
+        .api-dot.memory {
+            background-color: var(--bronze-main);
+        }
+
+        /* 朱砂印章徽章 */
+        .seal-badge {
+            border: 1.5px solid var(--cinnabar);
+            color: var(--cinnabar);
+            border-radius: 3px;
+            padding: 1px 5px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            display: inline-block;
+            line-height: 1.25;
+            white-space: nowrap;
+        }
+
+        .seal-badge.gold {
+            border-color: var(--bronze-dark);
+            color: var(--bronze-dark);
+        }
+
+        /* 主滚动区 */
+        .app-main {
+            flex: 1;
+            padding: 14px 14px calc(22px + env(safe-area-inset-bottom));
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* 通用输入框 */
+        .text-input, .text-area {
+            width: 100%;
+            background-color: var(--bg-paper-soft);
+            border: 1px solid var(--border-main);
+            border-radius: 11px;
+            padding: 10px 12px;
+            font-size: 13px;
+            color: var(--ink-black);
+            transition: border-color 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .text-input::placeholder, .text-area::placeholder {
+            color: #9B9284;
+        }
+
+        .text-input:focus, .text-area:focus {
+            outline: none;
+            border-color: var(--bronze-main);
+            box-shadow: 0 0 0 2px rgba(184, 134, 11, 0.14);
+        }
+
+        .text-area {
+            resize: vertical;
+            line-height: 1.6;
+        }
+
+        /* 卡片容器 */
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-main);
+            border-radius: 16px;
+            padding: 14px;
+            box-shadow: 0 2px 8px rgba(44, 34, 18, 0.04);
+        }
+
+        .card-warm {
+            background-color: var(--bg-paper-soft);
+            border: 1px solid #E2D9C8;
+            border-radius: 16px;
+            padding: 14px;
+        }
+
+        .card-result {
+            background-color: var(--bg-paper);
+            border: 1px solid #D8CEBC;
+            border-radius: 16px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            border-bottom: 1px solid var(--border-soft);
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: var(--ink-black);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .title-accent {
+            width: 5px;
+            height: 15px;
+            border-radius: 3px;
+            background-color: var(--cinnabar);
+            display: inline-block;
+        }
+
+        /* 摇铜钱台 */
+        .toss-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: #7A7265;
+            margin-bottom: 10px;
+        }
+
+        .step-indicator {
+            font-weight: 700;
+            color: var(--cinnabar);
+        }
+
+        .coins-stage {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            padding: 10px 0 8px;
+        }
+
+        .coin-scene {
+            width: 82px;
+            height: 82px;
+            perspective: 650px;
+        }
+
+        @media (max-width: 360px) {
+            .coin-scene {
+                width: 72px;
+                height: 72px;
+            }
+            .coins-stage {
+                gap: 12px;
+            }
+        }
+
+        .coin {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+            border-radius: 50%;
+            box-shadow: 0 6px 14px rgba(44, 44, 44, 0.22);
+        }
+
+        .coin.show-back {
+            transform: rotateY(180deg);
+        }
+
+        .coin-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .coin-face svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .coin-back {
+            transform: rotateY(180deg);
+        }
+
+        @keyframes toss-to-front {
+            0%   { transform: translateY(0) scale(1) rotateX(0deg) rotateY(0deg); }
+            32%  { transform: translateY(-64px) scale(1.11) rotateX(540deg) rotateY(180deg); }
+            62%  { transform: translateY(4px) scale(0.98) rotateX(1080deg) rotateY(360deg); }
+            80%  { transform: translateY(-14px) scale(1.03) rotateX(1260deg) rotateY(540deg); }
+            100% { transform: translateY(0) scale(1) rotateX(1440deg) rotateY(720deg); }
+        }
+
+        @keyframes toss-to-back {
+            0%   { transform: translateY(0) scale(1) rotateX(0deg) rotateY(0deg); }
+            32%  { transform: translateY(-64px) scale(1.11) rotateX(540deg) rotateY(360deg); }
+            62%  { transform: translateY(4px) scale(0.98) rotateX(1080deg) rotateY(540deg); }
+            80%  { transform: translateY(-14px) scale(1.03) rotateX(1260deg) rotateY(720deg); }
+            100% { transform: translateY(0) scale(1) rotateX(1440deg) rotateY(900deg); }
+        }
+
+        .coin.animating-front {
+            animation: toss-to-front 0.78s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+        }
+
+        .coin.animating-back {
+            animation: toss-to-back 0.78s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+        }
+
+        .last-toss-info {
+            min-height: 24px;
+            margin-top: 6px;
+            font-size: 12px;
+            color: var(--ink-light);
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 2px;
+        }
+
+        .toss-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            margin-top: 12px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+        }
+
+        /* 按钮古风触感 */
+        .btn {
+            border-radius: 11px;
+            font-size: 14px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.18s ease, opacity 0.18s ease;
+        }
+
+        .btn:disabled {
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background-color: var(--cinnabar);
+            color: #FFFDF9;
+            padding: 12px 14px;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            box-shadow: 0 3px 0 var(--cinnabar-dark);
+        }
+
+        .btn-primary:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 var(--cinnabar-dark);
+        }
+
+        .btn-primary:disabled {
+            background-color: #C8B9B0;
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-card);
+            color: var(--ink-black);
+            border: 1px solid var(--border-main);
+            padding: 9px 12px;
+            font-size: 13px;
+            letter-spacing: 1px;
+            box-shadow: 0 2px 0 rgba(44, 44, 44, 0.07);
+        }
+
+        .btn-secondary:active:not(:disabled) {
+            transform: translateY(1px);
+            box-shadow: none;
+            background-color: #F0E9DC;
+        }
+
+        .btn-secondary:disabled {
+            opacity: 0.55;
+        }
+
+        .btn-secondary.danger {
+            color: var(--cinnabar);
+        }
+
+        .btn-ai {
+            flex: 1;
+            background: linear-gradient(135deg, #B8860B 0%, #8C6214 100%);
+            color: #FFFDF9;
+            padding: 11px 14px;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            box-shadow: 0 3px 0 var(--bronze-deep);
+        }
+
+        .btn-ai:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 var(--bronze-deep);
+        }
+
+        .btn-ai:disabled {
+            opacity: 0.65;
+        }
+
+        .btn-stop {
+            padding: 11px 14px;
+            font-size: 13px;
+            font-weight: 700;
+            background-color: var(--cinnabar-bg);
+            color: var(--cinnabar);
+            border: 1px solid var(--cinnabar-border);
+            border-radius: 11px;
+            white-space: nowrap;
+        }
+
+        .btn-stop:hover {
+            background-color: #F3DCDA;
+        }
+
+        .btn-link {
+            font-size: 11px;
+            color: var(--bronze-dark);
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 6px;
+            transition: background-color 0.15s ease;
+        }
+
+        .btn-link:hover {
+            background-color: var(--bg-chip);
+        }
+
+        .btn-link.muted {
+            color: var(--ink-light);
+        }
+
+        .btn-link.danger {
+            color: var(--cinnabar);
+        }
+
+        /* 卦象排盘 */
+        .board-grid {
+            display: grid;
+            grid-template-columns: 44px 1fr 1fr;
+            gap: 8px;
+            align-items: start;
+        }
+
+        .yao-labels {
+            display: flex;
+            flex-direction: column-reverse;
+            gap: 6px;
+            padding-top: 26px;
+            font-size: 12px;
+            color: #7A7265;
+            text-align: right;
+            padding-right: 2px;
+        }
+
+        .gua-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .gua-col.bian {
+            border-left: 1px dashed var(--border-main);
+            padding-left: 8px;
+        }
+
+        .gua-col-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink-light);
+            height: 20px;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            text-align: center;
+        }
+
+        .gua-lines {
+            width: 100%;
+            display: flex;
+            flex-direction: column-reverse;
+            gap: 6px;
+            padding: 0 2px;
+        }
+
+        .yao-row {
+            height: 26px;
+            display: flex;
+            align-items: center;
+        }
+
+        .yao-bar-wrap {
+            flex: 1;
+        }
+
+        .yao-placeholder {
+            width: 100%;
+            height: 2px;
+            border-bottom: 1px dashed var(--border-main);
+        }
+
+        .yao-bar-solid {
+            height: 10px;
+            width: 100%;
+            background-color: var(--ink-black);
+            border-radius: 2px;
+        }
+
+        .yao-bar-broken {
+            height: 10px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .yao-bar-broken span {
+            display: block;
+            width: 42%;
+            height: 100%;
+            background-color: var(--ink-black);
+            border-radius: 2px;
+        }
+
+        .yao-moving .yao-bar-solid,
+        .yao-moving .yao-bar-broken span {
+            background-color: var(--cinnabar);
+        }
+
+        .yao-mark {
+            width: 14px;
+            margin-left: 5px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--cinnabar);
+            text-align: center;
+            line-height: 1;
+        }
+
+        .moving-summary {
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-soft);
+            font-size: 12px;
+            text-align: center;
+            color: #7A7265;
+        }
+
+        .yao-details-box {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed #E5DEC9;
+        }
+
+        .yao-details-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #7A7265;
+            margin-bottom: 6px;
+        }
+
+        .yao-details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            font-size: 11px;
+        }
+
+        .yao-detail-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px 8px;
+            border-radius: 6px;
+            background-color: var(--bg-paper-soft);
+            border: 1px solid var(--border-soft);
+        }
+
+        /* 纳甲排盘表格（纯 CSS 迷你爻象，跨平台对齐一致） */
+        .najia-meta {
+            font-size: 11px;
+            color: var(--ink-muted);
+            line-height: 1.6;
+            margin-bottom: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 10px;
+            align-items: center;
+        }
+
+        .najia-meta strong {
+            color: var(--ink-black);
+        }
+
+        .najia-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border: 1px solid var(--border-soft);
+            border-radius: 10px;
+            background-color: #FFFEFA;
+        }
+
+        .najia-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11.5px;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .najia-table th {
+            background-color: var(--bg-paper-soft);
+            color: var(--ink-muted);
+            font-weight: 600;
+            padding: 6px 4px;
+            border-bottom: 1px solid #E2D9C8;
+        }
+
+        .najia-table td {
+            padding: 7px 4px;
+            border-top: 1px solid #EFE8D8;
+            vertical-align: middle;
+        }
+
+        .najia-table tr.is-moving {
+            background-color: #FCF5F4;
+        }
+
+        .mini-yao {
+            width: 24px;
+            height: 5px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .mini-yao.solid {
+            background-color: var(--ink-black);
+            border-radius: 1px;
+        }
+
+        .mini-yao.broken span {
+            display: block;
+            width: 40%;
+            height: 100%;
+            background-color: var(--ink-black);
+            border-radius: 1px;
+        }
+
+        .is-moving .mini-yao.solid,
+        .is-moving .mini-yao.broken span {
+            background-color: var(--cinnabar);
+        }
+
+        .tag-mini {
+            display: inline-block;
+            font-size: 10px;
+            padding: 0 3px;
+            border-radius: 3px;
+            line-height: 1.45;
+            vertical-align: middle;
+            margin-left: 2px;
+        }
+
+        .tag-kong {
+            background-color: #EFE8D8;
+            color: #7A500B;
+            border: 1px solid #DDD0B4;
+        }
+
+        .tag-move {
+            background-color: var(--cinnabar-bg);
+            color: var(--cinnabar);
+            border: 1px solid var(--cinnabar-border);
+            font-weight: 700;
+        }
+
+        .tag-sheng {
+            background-color: var(--ok-bg);
+            color: var(--ok-green);
+            border: 1px solid var(--ok-border);
+        }
+
+        .tag-ke {
+            background-color: var(--err-bg);
+            color: var(--cinnabar);
+            border: 1px solid var(--err-border);
+        }
+
+        .tag-neutral {
+            background-color: #F2ECE0;
+            color: var(--ink-mid);
+            border: 1px solid #DCD2BE;
+        }
+
+        .fushen-cell {
+            font-size: 10.5px;
+            color: #7A500B;
+            line-height: 1.3;
+        }
+
+        .bian-cell {
+            font-size: 11px;
+            text-align: left;
+            padding-left: 6px !important;
+            line-height: 1.35;
+        }
+
+        .najia-footer {
+            margin-top: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--ink-muted);
+        }
+
+        .inline-check {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            color: var(--ink-mid);
+            user-select: none;
+        }
+
+        .inline-check input {
+            accent-color: var(--cinnabar);
+            width: 14px;
+            height: 14px;
+            cursor: pointer;
+        }
+
+        /* 卦辞参考卡片 */
+        .interp-subcard {
+            background-color: var(--bg-card);
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid #E5DEC9;
+        }
+
+        .interp-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 5px;
+        }
+
+        .interp-name {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--ink-black);
+        }
+
+        .interp-name.bian {
+            color: var(--cinnabar);
+        }
+
+        .interp-trigram {
+            font-size: 11px;
+            color: var(--ink-muted);
+            margin-left: 6px;
+        }
+
+        .pill {
+            font-size: 11px;
+            padding: 2px 7px;
+            border-radius: 5px;
+            background-color: var(--bg-chip);
+            color: var(--ink-light);
+            white-space: nowrap;
+        }
+
+        .pill.bian {
+            background-color: var(--cinnabar-bg);
+            color: var(--cinnabar);
+        }
+
+        .pill.round {
+            border-radius: 999px;
+            border: 1px solid var(--border-main);
+            color: var(--ink-mid);
+        }
+
+        .interp-ci {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--bronze-dark);
+            margin-bottom: 4px;
+        }
+
+        .interp-desc {
+            font-size: 12.5px;
+            color: #4A453E;
+            line-height: 1.65;
+        }
+
+        /* AI 解读区 */
+        .ai-bar {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .ai-bar-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+        }
+
+        .ai-btn-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .ai-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-gold);
+            border-radius: 12px;
+            padding: 13px;
+            box-shadow: inset 0 1px 4px rgba(140, 98, 20, 0.06);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .ai-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            border-bottom: 1px solid var(--border-soft);
+            padding-bottom: 8px;
+            flex-wrap: wrap;
+        }
+
+        .ai-meta-left {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .model-tag {
+            font-family: var(--font-sans);
+            font-size: 10px;
+            color: var(--ink-muted);
+            background-color: var(--bg-paper-soft);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .ai-loading {
+            padding: 12px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            font-size: 12px;
+            color: var(--ink-light);
+        }
+
+        @keyframes ink-pulse {
+            0%, 100% { opacity: 0.28; transform: scale(0.9); }
+            50% { opacity: 1; transform: scale(1.12); }
+        }
+
+        .ink-dot {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: var(--bronze-dark);
+            animation: ink-pulse 1.2s ease-in-out infinite;
+        }
+
+        .ink-dot:nth-child(2) { animation-delay: 0.2s; }
+        .ink-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        .alert-box {
+            padding: 9px 11px;
+            border-radius: 9px;
+            font-size: 11.5px;
+            line-height: 1.6;
+        }
+
+        .alert-err {
+            background-color: var(--err-bg);
+            border: 1px solid var(--err-border);
+            color: var(--cinnabar);
+        }
+
+        .alert-ok {
+            background-color: var(--ok-bg);
+            border: 1px solid var(--ok-border);
+            color: var(--ok-green);
+        }
+
+        .alert-warn {
+            background-color: var(--warn-bg);
+            border: 1px solid var(--warn-border);
+            color: var(--warn-ink);
+        }
+
+        .alert-warn ul {
+            padding-left: 16px;
+            margin-top: 4px;
+        }
+
+        .alert-warn li {
+            margin-bottom: 2px;
+        }
+
+        /* 轻量安全 Markdown 样式 */
+        .ai-markdown {
+            font-size: 13px;
+            color: var(--ink-body);
+            line-height: 1.72;
+            word-break: break-word;
+        }
+
+        .ai-markdown h1, .ai-markdown h2, .ai-markdown h3, .ai-markdown h4 {
+            font-weight: 700;
+            color: var(--ink-black);
+            margin-top: 0.9em;
+            margin-bottom: 0.4em;
+            font-size: 0.95rem;
+            border-left: 3px solid var(--bronze-main);
+            padding-left: 7px;
+        }
+
+        .ai-markdown p {
+            margin-bottom: 0.55em;
+        }
+
+        .ai-markdown ul, .ai-markdown ol {
+            padding-left: 1.25rem;
+            margin-bottom: 0.55em;
+        }
+
+        .ai-markdown ul { list-style-type: disc; }
+        .ai-markdown ol { list-style-type: decimal; }
+
+        .ai-markdown li {
+            margin-bottom: 0.25em;
+        }
+
+        .ai-markdown blockquote {
+            border-left: 3px solid var(--bronze-light);
+            background-color: var(--bg-paper-soft);
+            padding: 7px 10px;
+            margin: 0.55em 0;
+            color: var(--ink-mid);
+            border-radius: 0 6px 6px 0;
+        }
+
+        .ai-markdown strong {
+            color: #8C2D22;
+            font-weight: 700;
+        }
+
+        .ai-markdown code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            background-color: var(--bg-chip);
+            padding: 1px 4px;
+            border-radius: 3px;
+            font-size: 0.88em;
+        }
+
+        .ai-markdown pre {
+            background-color: var(--bg-paper-soft);
+            border: 1px solid #E5DEC9;
+            border-radius: 8px;
+            padding: 8px 10px;
+            overflow-x: auto;
+            margin: 0.5em 0;
+        }
+
+        .ai-markdown pre code {
+            background: transparent;
+            padding: 0;
+        }
+
+        .ai-markdown hr {
+            border: none;
+            border-top: 1px dashed var(--border-main);
+            margin: 0.7em 0;
+        }
+
+        /* 提示词核对折叠区 */
+        .prompt-inspector {
+            padding-top: 8px;
+            border-top: 1px dashed #E5DEC9;
+            font-size: 11px;
+            color: var(--ink-light);
+        }
+
+        .prompt-inspector summary {
+            cursor: pointer;
+            user-select: none;
+            font-weight: 600;
+            color: var(--bronze-dark);
+        }
+
+        .prompt-block {
+            margin-top: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .prompt-pre {
+            white-space: pre-wrap;
+            word-break: break-word;
+            background-color: var(--bg-paper-soft);
+            border: 1px solid #E5DEC9;
+            border-radius: 8px;
+            padding: 8px;
+            font-family: var(--font-sans);
+            font-size: 11px;
+            color: #4A453E;
+            line-height: 1.55;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .footnote {
+            font-size: 11px;
+            color: var(--ink-faint);
+            text-align: center;
+        }
+
+        /* 轻提示 Toast */
+        .toast {
+            position: fixed;
+            bottom: calc(24px + env(safe-area-inset-bottom));
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 80;
+            padding: 8px 16px;
+            border-radius: 999px;
+            background-color: rgba(44, 44, 44, 0.94);
+            color: var(--bg-card);
+            font-size: 12px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+            pointer-events: none;
+            max-width: 90vw;
+            text-align: center;
+        }
+
+        /* 弹窗 / 底部抽屉 */
+        .modal-root {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+        }
+
+        @media (min-width: 520px) {
+            .modal-root {
+                align-items: center;
+                padding: 16px;
+            }
+        }
+
+        .modal-overlay {
+            position: absolute;
+            inset: 0;
+            background-color: rgba(28, 25, 21, 0.5);
+            backdrop-filter: blur(2px);
+        }
+
+        .modal-sheet {
+            position: relative;
+            width: 100%;
+            max-width: 480px;
+            max-height: 92vh;
+            max-height: 92dvh;
+            background-color: var(--bg-card);
+            border-radius: 18px 18px 0 0;
+            border-top: 1px solid var(--border-main);
+            box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.16);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        @media (min-width: 520px) {
+            .modal-sheet {
+                border-radius: 16px;
+                border: 1px solid var(--border-main);
+                box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 14px;
+            border-bottom: 1px solid #E5DEC9;
+            background-color: var(--bg-paper-soft);
+        }
+
+        .modal-title {
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            border-bottom: 1px solid #E5DEC9;
+            background-color: #FAF6EE;
+            font-size: 12.5px;
+            font-weight: 700;
+        }
+
+        .tab-btn {
+            padding: 10px 8px;
+            border-bottom: 2px solid transparent;
+            color: var(--ink-light);
+            transition: color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .tab-btn.active {
+            color: var(--cinnabar);
+            border-bottom-color: var(--cinnabar);
+        }
+
+        .modal-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            font-size: 12.5px;
+        }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .field-label-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .field-label {
+            color: var(--ink-mid);
+            font-weight: 700;
+            font-size: 12px;
+        }
+
+        .field-hint {
+            font-size: 11px;
+            color: var(--ink-muted);
+            line-height: 1.5;
+        }
+
+        .chip-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .chip-btn {
+            padding: 5px 10px;
+            border-radius: 8px;
+            background-color: var(--bg-paper-soft);
+            border: 1px solid var(--border-main);
+            font-size: 12px;
+            color: var(--ink-black);
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .chip-btn:hover {
+            border-color: var(--bronze-main);
+        }
+
+        .preset-btn {
+            padding: 8px 4px;
+            border-radius: 10px;
+            border: 1px solid var(--border-main);
+            background-color: var(--bg-paper-soft);
+            color: #4A453E;
+            font-size: 11px;
+            font-weight: 600;
+            transition: all 0.15s ease;
+        }
+
+        .preset-btn.active {
+            background-color: var(--cinnabar-bg);
+            border-color: var(--cinnabar);
+            color: var(--cinnabar);
+            font-weight: 700;
+        }
+
+        .pwd-wrap {
+            position: relative;
+        }
+
+        .pwd-wrap .text-input {
+            padding-right: 52px;
+        }
+
+        .pwd-toggle {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 11px;
+            color: #7A7265;
+            padding: 2px 4px;
+        }
+
+        .pwd-toggle:hover {
+            color: var(--ink-black);
+        }
+
+        .remember-box {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            background-color: var(--bg-paper-soft);
+            border: 1px solid #E5DEC9;
+            border-radius: 10px;
+            padding: 9px 11px;
+            cursor: pointer;
+            font-size: 11.5px;
+            line-height: 1.5;
+            color: var(--ink-mid);
+        }
+
+        .remember-box input {
+            margin-top: 3px;
+            accent-color: var(--cinnabar);
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+
+        .modal-footer {
+            padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+            border-top: 1px solid #E5DEC9;
+            background-color: #FAF6EE;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px;
+        }
+
+        /* 历史记录列表项 */
+        .hist-item {
+            background-color: var(--bg-paper-soft);
+            border: 1px solid #E2D9C8;
+            border-radius: 12px;
+            padding: 11px;
+            font-size: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .hist-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: var(--ink-muted);
+            gap: 8px;
+        }
+
+        .hist-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .hist-badges {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .hist-tag {
+            padding: 2px 7px;
+            border-radius: 5px;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-main);
+            font-weight: 700;
+            font-size: 11.5px;
+        }
+
+        .hist-tag.bian {
+            background-color: var(--cinnabar-bg);
+            border-color: var(--cinnabar-border);
+            color: var(--cinnabar);
+        }
+
+        .hist-tag.ai {
+            background-color: var(--bg-chip);
+            border-color: #DDD0B4;
+            color: var(--bronze-dark);
+            font-weight: 600;
+            font-size: 10px;
+        }
+
+        .hist-empty {
+            text-align: center;
+            font-size: 12px;
+            color: var(--ink-faint);
+            padding: 36px 0;
+        }
+
+        .muted {
+            font-size: 12px;
+            color: var(--ink-muted);
+            line-height: 1.6;
+        }
+
+        /* 细滚动条 */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-thumb { background: #D4C8B4; border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+    <main class="app-shell">
+        <!-- 顶部导航栏 -->
+        <header class="app-header">
+            <div class="brand">
+                <span class="seal-badge">筮法</span>
+                <h1 class="brand-title">六爻铜钱占卜</h1>
+            </div>
+            <div class="header-actions">
+                <!-- 音效开关 -->
+                <button type="button" id="btn-sound" class="icon-btn" title="开关音效" aria-label="开关音效">
+                    <svg id="icon-sound-on" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                    </svg>
+                    <svg id="icon-sound-off" class="hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                    </svg>
+                </button>
+                <!-- 历史记录 -->
+                <button type="button" id="btn-history" class="icon-btn" title="历史记录" aria-label="历史记录">
+                    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span id="history-badge" class="history-badge hidden">0</span>
+                </button>
+                <!-- API 与系统提示词设置 -->
+                <button type="button" id="btn-settings" class="icon-btn" title="API 与提示词设置" aria-label="API 与提示词设置">
+                    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span id="api-status-dot" class="api-dot hidden"></span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 主体区域 -->
+        <div class="app-main">
+            <!-- 所问之事 -->
+            <div>
+                <input type="text" id="question-input" class="text-input" maxlength="60"
+                    placeholder="静心默念所问之事（选填，如：今日运势、面试进展）">
+            </div>
+
+            <!-- 铜钱摇卦台 -->
+            <section class="card-warm">
+                <div class="toss-meta">
+                    <span>乾隆通宝 · 字为正，背为反</span>
+                    <span id="step-indicator" class="step-indicator">待起初爻 (0/6)</span>
+                </div>
+
+                <div class="coins-stage" id="coins-container"></div>
+
+                <div id="last-toss-info" class="last-toss-info">
+                    心诚则灵，点击下方按钮起卦
+                </div>
+
+                <div class="toss-actions">
+                    <button type="button" id="btn-toss" class="btn btn-primary">摇 一 爻</button>
+                    <div class="grid-2">
+                        <button type="button" id="btn-quick" class="btn btn-secondary">一键成卦</button>
+                        <button type="button" id="btn-reset" class="btn btn-secondary">重新起卦</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 卦象排盘区 -->
+            <section class="card">
+                <div class="card-header">
+                    <span class="card-title">卦象排盘</span>
+                    <span id="gua-time" style="font-size:11px;color:var(--ink-muted)">自下而上 · 初爻起</span>
+                </div>
+
+                <div class="board-grid">
+                    <div class="yao-labels">
+                        <div class="yao-row" style="justify-content:flex-end">初爻</div>
+                        <div class="yao-row" style="justify-content:flex-end">二爻</div>
+                        <div class="yao-row" style="justify-content:flex-end">三爻</div>
+                        <div class="yao-row" style="justify-content:flex-end">四爻</div>
+                        <div class="yao-row" style="justify-content:flex-end">五爻</div>
+                        <div class="yao-row" style="justify-content:flex-end">上爻</div>
+                    </div>
+                    <div class="gua-col">
+                        <div id="ben-gua-name" class="gua-col-title">本卦（待成）</div>
+                        <div id="ben-gua-lines" class="gua-lines"></div>
+                    </div>
+                    <div class="gua-col bian">
+                        <div id="bian-gua-name" class="gua-col-title">变卦（—）</div>
+                        <div id="bian-gua-lines" class="gua-lines"></div>
+                    </div>
+                </div>
+
+                <div id="moving-summary" class="moving-summary">
+                    请摇满六爻以成完整卦象
+                </div>
+
+                <div id="yao-details-box" class="yao-details-box hidden">
+                    <div class="yao-details-title">各爻铜钱明细（自下而上）</div>
+                    <div id="yao-details-list" class="yao-details-grid"></div>
+                </div>
+            </section>
+
+            <!-- 纳甲排盘独立卡片（置于 AI 解卦入口上方） -->
+            <section id="najia-card" class="card hidden"></section>
+
+            <!-- 成卦后的卦辞参考与 AI 深度解卦区 -->
+            <section id="interpretation-card" class="card-result hidden">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                    <span class="card-title">
+                        <span class="title-accent"></span>
+                        卦辞参考
+                    </span>
+                    <span id="display-question" class="truncate" style="font-size:11px;color:#7A7265;max-width:190px"></span>
+                </div>
+
+                <!-- 本卦卡片 -->
+                <div class="interp-subcard">
+                    <div class="interp-head">
+                        <div>
+                            <span id="interp-ben-title" class="interp-name"></span>
+                            <span id="interp-ben-trigrams" class="interp-trigram"></span>
+                        </div>
+                        <span class="pill">本卦 · 现状</span>
+                    </div>
+                    <p id="interp-ben-ci" class="interp-ci"></p>
+                    <p id="interp-ben-desc" class="interp-desc"></p>
+                </div>
+
+                <!-- 变卦卡片 -->
+                <div id="interp-bian-box" class="interp-subcard hidden">
+                    <div class="interp-head">
+                        <div>
+                            <span id="interp-bian-title" class="interp-name bian"></span>
+                            <span id="interp-bian-trigrams" class="interp-trigram"></span>
+                        </div>
+                        <span class="pill bian">变卦 · 趋势</span>
+                    </div>
+                    <p id="interp-bian-ci" class="interp-ci"></p>
+                    <p id="interp-bian-desc" class="interp-desc"></p>
+                </div>
+
+                <!-- AI 深度解卦入口栏 -->
+                <div class="ai-bar">
+                    <div class="ai-bar-meta">
+                        <span id="current-style-tag" class="pill round">当前风格：传统六爻解卦</span>
+                        <button type="button" id="btn-open-settings-quick" class="btn-link">调整 API / 提示词</button>
+                    </div>
+                    <div class="ai-btn-row">
+                        <button type="button" id="btn-ai-interpret" class="btn btn-ai">
+                            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                            <span id="btn-ai-text">AI 深度解卦</span>
+                        </button>
+                        <button type="button" id="btn-ai-stop" class="btn-stop hidden">停止生成</button>
+                    </div>
+                </div>
+
+                <!-- AI 解读输出卡片 -->
+                <div id="ai-result-card" class="ai-card hidden">
+                    <div class="ai-card-head">
+                        <div class="ai-meta-left">
+                            <span class="seal-badge gold">AI解</span>
+                            <span id="ai-style-used" style="font-size:11.5px;font-weight:700"></span>
+                            <span id="ai-model-tag" class="model-tag"></span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:4px">
+                            <button type="button" id="btn-copy-ai" class="btn-link muted">复制解读</button>
+                            <button type="button" id="btn-retry-ai" class="btn-link">重新解读</button>
+                        </div>
+                    </div>
+
+                    <div id="ai-loading" class="ai-loading hidden">
+                        <span class="ink-dot"></span>
+                        <span class="ink-dot"></span>
+                        <span class="ink-dot"></span>
+                        <span>正在推演卦象，请稍候…</span>
+                    </div>
+
+                    <div id="ai-error" class="alert-box alert-err hidden"></div>
+                    <div id="ai-content" class="ai-markdown"></div>
+
+                    <details id="prompt-inspector" class="prompt-inspector hidden">
+                        <summary>查看实际发送的提示词（核对无隐私泄漏）</summary>
+                        <div class="prompt-block">
+                            <div>
+                                <div style="font-weight:700;color:var(--ink-black);margin-bottom:3px">System Prompt（系统提示词）</div>
+                                <pre id="inspect-system-prompt" class="prompt-pre"></pre>
+                            </div>
+                            <div>
+                                <div style="font-weight:700;color:var(--ink-black);margin-bottom:3px">User Prompt（本次卦象与纳甲信息）</div>
+                                <pre id="inspect-user-prompt" class="prompt-pre"></pre>
+                            </div>
+                        </div>
+                    </details>
+                </div>
+
+                <p class="footnote">注：以上内容仅供传统文化交流与自我反思参考；零后端纯前端运行，无外部脚本加载。</p>
+            </section>
+        </div>
+    </main>
+
+    <!-- 全局轻提示 Toast -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- API 与系统提示词设置弹窗 -->
+    <div id="settings-modal" class="modal-root hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div id="settings-overlay" class="modal-overlay"></div>
+        <div class="modal-sheet">
+            <div class="modal-header">
+                <div style="display:flex;align-items:center;gap:8px">
+                    <span class="seal-badge gold">设置</span>
+                    <h2 id="settings-title" class="modal-title">API 与系统提示词</h2>
+                </div>
+                <button type="button" id="btn-close-settings" class="icon-btn" aria-label="关闭设置">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="tabs">
+                <button type="button" id="tab-btn-api" class="tab-btn active">API 接口配置</button>
+                <button type="button" id="tab-btn-prompt" class="tab-btn">系统提示词 (Prompt)</button>
+            </div>
+
+            <div class="modal-body">
+                <!-- 财产与密钥安全醒目提示 -->
+                <div class="alert-box alert-warn">
+                    <strong>安全与防盗刷提醒（必读）：</strong>
+                    <ul>
+                        <li>强烈建议单独创建<strong>子 API Key 并设置消费上限</strong>（如限额几元），切勿填入不限额的主账户 Key。</li>
+                        <li>本页零后端、零外部 CDN 脚本，Key 绝不上传给网站作者；可按 <code>F12 → Network</code> 核对请求只发往你填写的地址。</li>
+                        <li>若遇跨域（CORS）报错，<strong>不要</strong>把 Key 填入来历不明的免费中转站，请改用官方支持 CORS 的接口或本地 Ollama。</li>
+                    </ul>
+                </div>
+
+                <!-- 标签页 1：API 接口 -->
+                <div id="tab-panel-api" style="display:flex;flex-direction:column;gap:12px">
+                    <div class="field-group">
+                        <span class="field-label">快捷供应商填充</span>
+                        <div class="chip-row">
+                            <button type="button" data-provider="deepseek" class="chip-btn provider-btn">DeepSeek</button>
+                            <button type="button" data-provider="openai" class="chip-btn provider-btn">OpenAI</button>
+                            <button type="button" data-provider="siliconflow" class="chip-btn provider-btn">硅基流动</button>
+                            <button type="button" data-provider="openrouter" class="chip-btn provider-btn">OpenRouter</button>
+                            <button type="button" data-provider="ollama" class="chip-btn provider-btn">本地 Ollama</button>
+                            <button type="button" data-provider="custom" class="chip-btn provider-btn">自定义</button>
+                        </div>
+                    </div>
+
+                    <div class="field-group">
+                        <label for="api-base-url" class="field-label">接口地址 Base URL</label>
+                        <input type="text" id="api-base-url" class="text-input" placeholder="https://api.deepseek.com/v1" autocomplete="off">
+                        <span class="field-hint">OpenAI 兼容格式；远端强制 HTTPS，本地默认仅放行 11434 端口（Ollama：http://localhost:11434/v1）。</span>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-label-row">
+                            <label for="api-key" class="field-label">API Key</label>
+                            <span id="key-storage-status" style="font-size:10.5px;color:var(--ink-muted)">未配置</span>
+                        </div>
+                        <div class="pwd-wrap">
+                            <input type="password" id="api-key" class="text-input" placeholder="sk-..." autocomplete="off" spellcheck="false">
+                            <button type="button" id="btn-toggle-key" class="pwd-toggle">显示</button>
+                        </div>
+                    </div>
+
+                    <label class="remember-box">
+                        <input type="checkbox" id="chk-remember-key">
+                        <span>
+                            <strong>记住 API Key 到本设备（localStorage）</strong><br>
+                            默认<strong>不勾选</strong>：Key 仅保存在本次页面的内存中，刷新或关闭标签页立即销毁。公用电脑或陌生设备上请勿勾选。
+                        </span>
+                    </label>
+
+                    <div class="field-group">
+                        <label for="api-model" class="field-label">模型名称 Model</label>
+                        <input type="text" id="api-model" class="text-input" placeholder="deepseek-chat / gpt-4o-mini" autocomplete="off">
+                    </div>
+
+                    <div id="api-test-msg" class="alert-box hidden"></div>
+
+                    <div class="grid-2">
+                        <button type="button" id="btn-test-api" class="btn btn-secondary">测试连接</button>
+                        <button type="button" id="btn-clear-api" class="btn btn-secondary danger">清除 Key</button>
+                    </div>
+                </div>
+
+                <!-- 标签页 2：系统提示词 -->
+                <div id="tab-panel-prompt" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+                    <div class="field-group">
+                        <div class="field-label-row">
+                            <span class="field-label">解卦风格预设</span>
+                            <span id="modal-style-badge" class="pill round" style="color:var(--bronze-dark)">传统六爻解卦</span>
+                        </div>
+                        <div class="grid-3">
+                            <button type="button" data-style="traditional" class="preset-btn style-preset-btn">传统六爻解卦</button>
+                            <button type="button" data-style="rational" class="preset-btn style-preset-btn">通俗理性分析</button>
+                            <button type="button" data-style="concise" class="preset-btn style-preset-btn">简明直断</button>
+                        </div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-label-row">
+                            <label for="system-prompt-input" class="field-label">系统提示词（System Prompt）</label>
+                            <button type="button" id="btn-reset-prompt" class="btn-link danger">恢复默认</button>
+                        </div>
+                        <textarea id="system-prompt-input" class="text-area" rows="10" placeholder="请输入自定义系统提示词..."></textarea>
+                        <div class="field-label-row field-hint">
+                            <span>手动修改后自动标记为“自定义”</span>
+                            <span id="prompt-char-count">0 字</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 部署后可在此处把注释替换为你的 GitHub 开源仓库链接，方便用户审计源代码 -->
+                <p class="field-hint" style="background:var(--bg-paper-soft);padding:8px 10px;border-radius:8px;border:1px solid var(--border-soft)">
+                    纯单文件零依赖实现，建议部署在 GitHub Pages 等公开仓库下以便用户随时核对源码。API Key 仅保留在当前浏览器（默认仅内存）。
+                </p>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" id="btn-cancel-settings" class="btn btn-secondary">取消 / 关闭</button>
+                <button type="button" id="btn-save-settings" class="btn btn-primary" style="padding:10px 12px;font-size:13px;letter-spacing:2px">保存设置</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 历史记录抽屉 -->
+    <div id="history-drawer" class="modal-root hidden" role="dialog" aria-modal="true" aria-labelledby="history-title">
+        <div id="history-overlay" class="modal-overlay"></div>
+        <div class="modal-sheet" style="max-height:82dvh">
+            <div class="modal-header">
+                <h2 id="history-title" class="modal-title">占卜历史记录</h2>
+                <div style="display:flex;align-items:center;gap:6px">
+                    <button type="button" id="btn-clear-history" class="btn-link danger">清空全部</button>
+                    <button type="button" id="btn-close-history" class="icon-btn" aria-label="关闭历史记录">
+                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div id="history-list" class="modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            /**
+             * =================================================================
+             * 1. 八卦与完整六十四卦数据表
+             * 二进制编码约定：阳爻='1'，阴爻='0'，自初爻(index 0)至上爻(index 5)
+             * =================================================================
+             */
+            const TRIGRAMS = {
+                '111': '乾', '110': '兑', '101': '离', '100': '震',
+                '011': '巽', '010': '坎', '001': '艮', '000': '坤'
+            };
+
+            const HEXAGRAMS = {
+                '111111': { name: '乾为天', ci: '元亨利贞。', desc: '天行健，君子以自强不息。刚健进取、盛大通达，宜守正道，戒骄戒躁。' },
+                '000000': { name: '坤为地', ci: '元亨，利牝马之贞。', desc: '地势坤，君子以厚德载物。宜柔顺包容、踏实稳健，以静制动方能长久。' },
+                '100010': { name: '水雷屯', ci: '元亨利贞，勿用有攸往。', desc: '万物始生，艰难困顿。宜蓄积力量、建立根基，切勿急躁冒进。' },
+                '010001': { name: '山水蒙', ci: '亨。匪我求童蒙，童蒙求我。', desc: '蒙昧初开，宜虚心求教、启迪智慧，循序渐进则前路渐明。' },
+                '111010': { name: '水天需', ci: '有孚，光亨，贞吉。', desc: '等待时机，以诚相待。阻力尚存，宜养精蓄锐待时而动。' },
+                '010111': { name: '天水讼', ci: '有孚窒惕，中吉，终凶。', desc: '争执诉讼之象。纵然有理亦不宜纠缠到底，适可而止、以和为贵。' },
+                '010000': { name: '地水师', ci: '贞，丈人吉，无咎。', desc: '统帅行师之象。需有严明纪律与值得信赖之人引领，方能化险为夷。' },
+                '000010': { name: '水地比', ci: '吉。原筮元永贞，无咎。', desc: '亲附合作之象。宜广结善缘、真诚相助，迟疑不决则错失良机。' },
+                '111011': { name: '风天小畜', ci: '亨。密云不雨，自我西郊。', desc: '力量尚小，蓄积待发。如密云未雨，宜耐心积累细节，勿求速成。' },
+                '110111': { name: '天泽履', ci: '履虎尾，不咥人，亨。', desc: '如履虎尾，谨慎行事。只要合乎礼法、态度谦恭，虽遇险境亦能平安通过。' },
+                '111000': { name: '地天泰', ci: '小往大来，吉亨。', desc: '天地交泰，阴阳和谐。诸事顺畅、生机勃勃，宜把握良机并居安思危。' },
+                '000111': { name: '天地否', ci: '否之匪人，不利君子贞。', desc: '天地不交，闭塞不通。宜收敛锋芒、韬光养晦，静待时局好转。' },
+                '101111': { name: '天火同人', ci: '同人于野，亨。', desc: '志同道合，群策群力。放下成见、公正无私地与人合作，可成大事。' },
+                '111101': { name: '火天大有', ci: '元亨。', desc: '日丽中天，大获丰收。处境优越之时更应谦虚节制、遏恶扬善。' },
+                '001000': { name: '地山谦', ci: '亨，君子有终。', desc: '谦逊退让，美德之首。高而不骄、功而不居，必有圆满结果。' },
+                '000100': { name: '雷地豫', ci: '利建侯行师。', desc: '安乐和悦，顺势而动。宜提前谋划准备，切忌沉溺享乐而疏于防备。' },
+                '100110': { name: '泽雷随', ci: '元亨利贞，无咎。', desc: '随时变通，从善如流。放下固执，顺应大势与正道而行，自然顺遂。' },
+                '011001': { name: '山风蛊', ci: '元亨，利涉大川。', desc: '积弊丛生，亟待整顿。宜勇于革新除弊、拨乱反正，方能重现生机。' },
+                '110000': { name: '地泽临', ci: '元亨利贞，至于八月有凶。', desc: '阳气渐长，亲临督导。盛势初起时宜居安思危，防微杜渐。' },
+                '000011': { name: '风地观', ci: '盥而不荐，有孚颙若。', desc: '审时度势，静观其变。当下宜多观察学习、内省自身，不宜盲目行动。' },
+                '100101': { name: '火雷噬嗑', ci: '亨，利用狱。', desc: '咬碎阻碍，明辨是非。面对梗阻宜果断公正地处理，方能畅通。' },
+                '101001': { name: '山火贲', ci: '亨，小利有攸往。', desc: '文饰修养，注重仪表。小事可为，但不可过分追求表面华丽而忽略本质。' },
+                '000001': { name: '山地剥', ci: '不利有攸往。', desc: '阴盛阳衰，剥落损减。宜顺势退守、稳固根本，切勿强行扩张。' },
+                '100000': { name: '地雷复', ci: '亨。出入无疾，朋来无咎。', desc: '一阳来复，生机重现。寒冬将尽，宜循序渐进、修正过失，迎接转机。' },
+                '100111': { name: '天雷无妄', ci: '元亨利贞。', desc: '脚踏实地，不怀妄念。遵循自然规律与本心行事，切忌投机取巧。' },
+                '111001': { name: '山天大畜', ci: '利贞，不家食吉。', desc: '蓄德积学，大有所成。厚积薄发之时，宜施展才华、敢于担当。' },
+                '100001': { name: '山雷颐', ci: '贞吉。观颐，自求口实。', desc: '修身养性，慎言节食。注重身心调养与自立自强，远离浮躁。' },
+                '011110': { name: '泽风大过', ci: '栋桡，利有攸往，亨。', desc: '重担压顶，非常之时。需有非凡的勇气与决断力，方能化解危机。' },
+                '010010': { name: '坎为水', ci: '习坎，有孚，维心亨。', desc: '重重险阻，如履深渊。保持内心坚定与诚信，沉着应对终能脱险。' },
+                '101101': { name: '离为火', ci: '利贞，亨。畜牝牛，吉。', desc: '光明附丽，热情明亮。宜保持中正柔顺之心，切忌急躁冲动。' },
+                '001110': { name: '泽山咸', ci: '亨，利贞，取女吉。', desc: '心有灵犀，感应相通。情感、合作均宜真诚相待，无心之感最为纯真。' },
+                '011100': { name: '雷风恒', ci: '亨，无咎，利贞。', desc: '持之以恒，久久为功。认准方向便应坚守不变，切勿朝三暮四。' },
+                '001111': { name: '天山遁', ci: '亨，小利贞。', desc: '适时退避，以退为进。阻力渐长之时，果断抽身反而能保全实力。' },
+                '111100': { name: '雷天大壮', ci: '利贞。', desc: '阳气盛大，势不可挡。盛极之时切忌蛮干傲慢，须守礼法方无后患。' },
+                '000101': { name: '火地晋', ci: '康侯用锡马蕃庶。', desc: '旭日东升，步步高升。运势明朗向上，宜展现才华、积极作为。' },
+                '101000': { name: '地火明夷', ci: '利艰贞。', desc: '光明受损，暗藏危机。宜隐藏光芒、保持低调与清醒，静待天明。' },
+                '101011': { name: '风火家人', ci: '利女贞。', desc: '治家有序，各司其职。言行一致、注重内部和谐，外事自然安稳。' },
+                '110101': { name: '火泽睽', ci: '小事吉。', desc: '意见相左，求同存异。小事可顺势推进，大事宜耐心沟通化解分歧。' },
+                '001010': { name: '水山蹇', ci: '利西南，不利东北。', desc: '前路崎岖，进退两难。宜反求诸己、暂缓前行，借力贵人方能脱困。' },
+                '010100': { name: '雷水解', ci: '利西南，无所往，其来复吉。', desc: '冰雪消融，危机化解。困境既解，宜尽快回归正轨、休养生息。' },
+                '110001': { name: '山泽损', ci: '有孚，元吉，无咎。', desc: '先损后益，舍得之道。适当克制私欲、帮助他人，长远来看必有收获。' },
+                '100011': { name: '风雷益', ci: '利有攸往，利涉大川。', desc: '增益进取，如虎添翼。时机有利，宜见贤思齐、积极行动开创局面。' },
+                '111110': { name: '泽天夬', ci: '扬于王庭，孚号，有厉。', desc: '果断决裂，铲除隐患。但处理矛盾时切忌过于激烈，须讲求策略。' },
+                '011111': { name: '天风姤', ci: '女壮，勿用取女。', desc: '不期而遇，阴气初生。看似机会来临，实则需防微杜渐、保持理性。' },
+                '000110': { name: '泽地萃', ci: '亨。王假有庙。', desc: '精英荟萃，人心凝聚。宜广纳良才、筹备长远，同时谨防意外变故。' },
+                '011000': { name: '地风升', ci: '元亨，用见大人，勿恤。', desc: '如苗破土，稳步上升。只要脚踏实地、得遇贵人，前程光明。' },
+                '010110': { name: '泽水困', ci: '亨，贞，大人吉，无咎。', desc: '身处困境，言多必失。与其怨天尤人，不如坚守信念、静待转机。' },
+                '011010': { name: '水风井', ci: '改邑不改井，无丧无得。', desc: '滋养万物，恒久不变。注重内在修养与实际价值，必能泽被他人。' },
+                '101110': { name: '泽火革', ci: '巳日乃孚，元亨利贞。', desc: '变革更新，除旧布新。时机成熟时果断改变现状，方能迎来新生。' },
+                '011101': { name: '火风鼎', ci: '元吉，亨。', desc: '革故鼎新，稳定根基。人才与资源齐备，事业稳步走向兴盛。' },
+                '100100': { name: '震为雷', ci: '亨。震来虩虩，笑言哑哑。', desc: '惊雷震动，突发变动。面对惊吓不必慌乱，镇定自若反而化险为夷。' },
+                '001001': { name: '艮为山', ci: '艮其背，不获其身。', desc: '适可而止，如山般沉稳。该停则停、不被外物所扰，方得安宁。' },
+                '001011': { name: '风山渐', ci: '女归吉，利贞。', desc: '循序渐进，水到渠成。切忌拔苗助长，按部就班发展最为稳妥。' },
+                '110100': { name: '雷泽归妹', ci: '征凶，无攸利。', desc: '名不正言不顺，草率行事。易因冲动或急于求成而招致不利，宜三思。' },
+                '101100': { name: '雷火丰', ci: '亨，王假之，勿忧，宜日中。', desc: '光明丰盛，鼎盛之时。宜把握当下积极作为，但盛极必衰须未雨绸缪。' },
+                '001101': { name: '火山旅', ci: '小亨，旅贞吉。', desc: '羁旅漂泊，居无定所。处境不稳定时宜低调谨慎、入乡随俗。' },
+                '011011': { name: '巽为风', ci: '小亨，利有攸往。', desc: '随风而入，柔和渗透。遇事多方沟通、柔性处理，比硬碰硬更有效。' },
+                '110110': { name: '兑为泽', ci: '亨，利贞。', desc: '喜悦交流，和谐共赢。以诚恳愉悦的态度待人接物，但勿流于轻浮。' },
+                '010011': { name: '风水涣', ci: '亨。王假有庙。', desc: '涣散离散，化解僵局。宜凝聚人心、消除隔阂，危机自可消散。' },
+                '110010': { name: '水泽节', ci: '亨。苦节不可贞。', desc: '节制有度，张弛适中。凡事懂得自我约束，但不可过于苛刻压抑。' },
+                '110011': { name: '风泽中孚', ci: '豚鱼吉，利涉大川。', desc: '诚信为本，感化万物。保持内心真诚无欺，再大的阻碍也能克服。' },
+                '001100': { name: '雷山小过', ci: '亨，利贞。可小事，不可大事。', desc: '小有过越，宜低不宜高。当下适合处理日常小事，切勿好高骛远。' },
+                '101010': { name: '水火既济', ci: '亨小，利贞，初吉终乱。', desc: '大功告成，阴阳各得其位。但物极必反，顺利之时更须防范松懈。' },
+                '010101': { name: '火水未济', ci: '亨。小狐汔济，濡其尾。', desc: '尚未完成，充满希望。成功就在前方，但最后一步最易大意，宜慎终如始。' }
+            };
+
+            const YAO_NAMES = ['初爻', '二爻', '三爻', '四爻', '五爻', '上爻'];
+            const YAO_SHORT = ['初', '二', '三', '四', '五', '上'];
+
+            /**
+             * =================================================================
+             * 2. 京房纳甲排盘常数表
+             * =================================================================
+             */
+            const NJ_NAJIA = {
+                '乾': ['子寅辰', '午申戌'],
+                '坎': ['寅辰午', '申戌子'],
+                '艮': ['辰午申', '戌子寅'],
+                '震': ['子寅辰', '午申戌'],
+                '巽': ['丑亥酉', '未巳卯'],
+                '离': ['卯丑亥', '酉未巳'],
+                '坤': ['未巳卯', '丑亥酉'],
+                '兑': ['巳卯丑', '亥酉未']
+            };
+            const NJ_TRI_EL = { '乾': '金', '兑': '金', '坤': '土', '艮': '土', '震': '木', '巽': '木', '坎': '水', '离': '火' };
+            const NJ_BR = '子丑寅卯辰巳午未申酉戌亥';
+            const NJ_ST = '甲乙丙丁戊己庚辛壬癸';
+            const NJ_BR_EL = { 子: '水', 丑: '土', 寅: '木', 卯: '木', 辰: '土', 巳: '火', 午: '火', 未: '土', 申: '金', 酉: '金', 戌: '土', 亥: '水' };
+            const NJ_EL = '木火土金水';
+            const NJ_SIX = ['青龙', '朱雀', '勾陈', '螣蛇', '白虎', '玄武'];
+            const NJ_ALL_RELS = ['父母', '官鬼', '兄弟', '妻财', '子孙'];
+            const NJ_SHI_LABEL = ['本宫', '一世', '二世', '三世', '四世', '五世', '游魂', '归魂'];
+            const NJ_ADVANCE = { 亥: '子', 寅: '卯', 巳: '午', 申: '酉', 丑: '辰', 辰: '未', 未: '戌', 戌: '丑' };
+            const NJ_RETREAT = { 子: '亥', 卯: '寅', 午: '巳', 酉: '申', 辰: '丑', 未: '辰', 戌: '未', 丑: '戌' };
+
+            const NJ_PALACE = (function () {
+                const map = {};
+                const flip = (a, ids) => a.map((v, i) => ids.includes(i) ? (v === '1' ? '0' : '1') : v);
+                for (const [bin, name] of Object.entries(TRIGRAMS)) {
+                    let cur = (bin + bin).split('');
+                    map[cur.join('')] = { palace: name, palaceBin: bin, shi: 6, label: '本宫' };
+                    for (let n = 1; n <= 5; n++) {
+                        cur = flip(cur, [n - 1]);
+                        map[cur.join('')] = { palace: name, palaceBin: bin, shi: n, label: NJ_SHI_LABEL[n] };
+                    }
+                    cur = flip(cur, [3]);
+                    map[cur.join('')] = { palace: name, palaceBin: bin, shi: 4, label: '游魂' };
+                    cur = flip(cur, [0, 1, 2]);
+                    map[cur.join('')] = { palace: name, palaceBin: bin, shi: 3, label: '归魂' };
+                }
+                return map;
+            })();
+
+            /**
+             * =================================================================
+             * 3. 系统提示词预设（已适配纳甲、变爻与伏神）与供应商预设
+             * =================================================================
+             */
+            const PROMPT_PRESETS = {
+                traditional: {
+                    label: '传统六爻解卦',
+                    text: `你是一位精通《周易》与京房六爻（纳甲筮法）的易学研究者，表达客观、克制、条理清晰。
+请严格基于用户提供的卦象与纳甲排盘信息，按以下结构解读：
+1. 【核心结论】：先用 1~2 句话概括整体走势与关键结论。
+2. 【取用与旺衰】：结合所问之事选取用神，分析用神与世爻、应爻在当前月建、日辰下的旺衰及旬空情况（若用神不上卦，则结合伏神分析）。
+3. 【动变与卦意】：分析动爻及变爻的回头生克、化进退或化空影响（静卦则重点看本卦旺衰与卦辞象意），并简述本卦与变卦的整体意涵。
+4. 【现实建议】：给出务实、可落地的行动提醒与避坑方向。
+
+要求：
+- 严格依据用户提供的排盘数据推演，切勿自行修改或编造地支、六亲、世应、六神、月建日辰、旬空及伏神。
+- 若存在“节气交接日”提示，可适当提醒月建需结合精确交节时刻复核。
+- 避免空泛玄虚或宿命论表述，兼顾传统易理与现代可读性。`
+                },
+                rational: {
+                    label: '通俗理性分析',
+                    text: `你是一位善于用现代理性视角解读《周易》与六爻智慧的思考顾问。
+请少用晦涩玄学术语，把卦象与动变隐喻转化为清晰易读的现实洞察，按以下结构回答：
+1. 【现状与机遇】：用平实语言概括当前处境中的有利条件与支撑点。
+2. 【阻力与盲点】：结合卦象变化（如有动爻/空亡/克制）提示可能存在的变数或情绪陷阱。
+3. 【可执行步骤】：给出 2~3 条具体可落地的心态调整或行动建议。
+
+要求：不要篡改用户提供的排盘数据；明确提醒占卜结果仅供自我反思与交流参考，保持温和、务实的基调。`
+                },
+                concise: {
+                    label: '简明直断',
+                    text: `你是一位风格极其干练的六爻解卦者。请严格将总字数控制在 220 字以内，不要寒暄或铺垫，结合排盘数据直接输出三条短要点：
+- **趋势判断**：一句话点明当前走向与用神强弱。
+- **关键变数**：指出核心动变、旬空、伏神或阻力点。
+- **行动建议**：给出一条最直接、可执行的建议。`
+                }
+            };
+
+            const API_PROVIDERS = {
+                deepseek: { baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+                openai: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+                siliconflow: { baseUrl: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen2.5-7B-Instruct' },
+                openrouter: { baseUrl: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini' },
+                ollama: { baseUrl: 'http://localhost:11434/v1', model: 'qwen2.5:7b' },
+                custom: { baseUrl: '', model: '' }
+            };
+
+            const STORAGE_KEYS = {
+                HISTORY: 'liuyao_divination_history_v2',
+                SETTINGS: 'liuyao_app_settings_v2'
+            };
+
+            /**
+             * =================================================================
+             * 4. 应用状态与安全工具函数
+             * =================================================================
+             */
+            let yaoResults = [];
+            let isTossing = false;
+            let currentGuaTime = '';
+            let currentGuaTimestamp = 0;
+            let currentRecordId = null;
+            let currentAiText = '';
+            let currentNajia = null;
+            let lateZiEnabled = false;
+            let memoryApiKey = '';       // 默认仅存内存，刷新/关闭页面即销毁
+            let isKeyRemembered = false; // 是否被用户显式保存到 localStorage
+            let draftStyleKey = 'traditional';
+            let activeAbortController = null;
+            let soundEnabled = true;
+            let audioCtx = null;
+
+            function esc(s) {
+                return String(s == null ? '' : s)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function scrubKey(text, key) {
+                let out = String(text || '');
+                if (key && key.length >= 6) {
+                    out = out.split(key).join('[REDACTED_KEY]');
+                }
+                return out;
+            }
+
+            function showToast(msg, duration = 2200) {
+                const el = document.getElementById('toast');
+                el.textContent = msg;
+                el.classList.remove('hidden');
+                clearTimeout(el._timer);
+                el._timer = setTimeout(() => el.classList.add('hidden'), duration);
+            }
+
+            function copyText(text, okMsg = '已复制到剪贴板') {
+                if (!text) return;
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(text)
+                        .then(() => showToast(okMsg))
+                        .catch(() => fallbackCopy(text, okMsg));
+                } else {
+                    fallbackCopy(text, okMsg);
+                }
+            }
+
+            function fallbackCopy(text, okMsg) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    showToast(okMsg);
+                } catch {
+                    showToast('复制失败，请手动选中复制');
+                }
+                document.body.removeChild(ta);
+            }
+
+            function getTrigramLabel(binary6) {
+                const lower = TRIGRAMS[binary6.slice(0, 3)] || '';
+                const upper = TRIGRAMS[binary6.slice(3, 6)] || '';
+                return lower && upper ? `上${upper}下${lower}` : '';
+            }
+
+            function formatLocalTime(ts) {
+                const d = new Date(ts);
+                const pad = (n) => String(n).padStart(2, '0');
+                return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+            }
+
+            // 兼容旧版历史记录的字符串日期解析（含 上午/下午）；无效日期返回 null，不伪装成今天。
+            function resolveGuaDate(ts, timeStr) {
+                if (typeof ts === 'number' && Number.isFinite(ts) && ts > 0) {
+                    const d = new Date(ts);
+                    if (!isNaN(d.getTime())) return d;
+                }
+                if (typeof timeStr === 'string' && timeStr.trim()) {
+                    const m = timeStr.trim().match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})(?:(?:\s+|T|日\s*|(?=[上下]午))(上午|下午)?\s*(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?|\s*日)?$/);
+                    if (m) {
+                        const y = Number(m[1]);
+                        const mo = Number(m[2]);
+                        const day = Number(m[3]);
+                        const meridiem = m[4] || '';
+                        let h = Number(m[5] || 0);
+                        const mi = Number(m[6] || 0);
+                        const sec = Number(m[7] || 0);
+
+                        if (meridiem) {
+                            if (h < 1 || h > 12) return null;
+                            if (meridiem === '下午' && h < 12) h += 12;
+                            if (meridiem === '上午' && h === 12) h = 0;
+                        }
+                        if (mo < 1 || mo > 12 || day < 1 || day > 31 ||
+                            h < 0 || h > 23 || mi < 0 || mi > 59 || sec < 0 || sec > 59) {
+                            return null;
+                        }
+                        const d = new Date(y, mo - 1, day, h, mi, sec);
+                        // Date 会自动把 2 月 31 日归一化到 3 月；这里必须拒绝这种无效输入。
+                        if (d.getFullYear() !== y || d.getMonth() !== mo - 1 || d.getDate() !== day) return null;
+                        return d;
+                    }
+                }
+                return null;
+            }
+
+            // Web Audio API 实时合成清脆铜钱碰撞音效
+            function playCoinClink() {
+                if (!soundEnabled) return;
+                try {
+                    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtor) return;
+                    if (!audioCtx) audioCtx = new AudioCtor();
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+                    [0, 0.08, 0.16].forEach((delay, idx) => {
+                        const t0 = audioCtx.currentTime + delay + Math.random() * 0.03;
+                        [2400 + idx * 260, 3820 + idx * 180, 5150].forEach((freq, fIdx) => {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.type = 'sine';
+                            osc.frequency.setValueAtTime(freq + Math.random() * 100, t0);
+                            gain.gain.setValueAtTime(0.001, t0);
+                            gain.gain.linearRampToValueAtTime(fIdx === 0 ? 0.12 : 0.045, t0 + 0.005);
+                            gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22 + fIdx * 0.05);
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.start(t0);
+                            osc.stop(t0 + 0.34);
+                        });
+                    });
+                } catch {}
+            }
+
+            // 归一化并校验 OpenAI 兼容接口地址（远端强制 HTTPS，本机允许 HTTP）
+            function buildAndValidateEndpoint(baseUrl) {
+                const raw = (baseUrl || '').trim().replace(/\/+$/, '');
+                if (!raw) return { ok: false, error: '请先填写接口地址 Base URL。' };
+                const full = raw.endsWith('/chat/completions') ? raw : `${raw}/chat/completions`;
+                let parsed;
+                try {
+                    parsed = new URL(full);
+                } catch {
+                    return { ok: false, error: '接口地址格式无效，请以 https:// 开头。' };
+                }
+                if (parsed.username || parsed.password) {
+                    return { ok: false, error: '接口地址不能包含 用户名@ 或 密码@ 的写法（常见的钓鱼手法）。' };
+                }
+                const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
+                if (parsed.protocol === 'https:') {
+                    return { ok: true, endpoint: parsed.toString(), host: parsed.hostname, isLocal };
+                }
+                if (parsed.protocol === 'http:' && isLocal) {
+                    return { ok: true, endpoint: parsed.toString(), host: parsed.hostname, isLocal };
+                }
+                return {
+                    ok: false,
+                    error: '出于安全考虑，远端 API 仅允许使用 HTTPS 加密地址（http:// 仅限本机 localhost / 127.0.0.1，用于 Ollama 等本地模型）。'
+                };
+            }
+
+            // 轻量级安全 Markdown 渲染（先完整 HTML 转义，拒绝渲染任何潜在注入脚本/链接）
+            function renderSafeMarkdown(md) {
+                if (!md) return '';
+                const escaped = esc(md);
+                const lines = escaped.split('\n');
+                let html = '';
+                let inUl = false;
+                let inOl = false;
+                let inCode = false;
+                let codeBuf = [];
+
+                const closeLists = () => {
+                    if (inUl) { html += '</ul>'; inUl = false; }
+                    if (inOl) { html += '</ol>'; inOl = false; }
+                };
+                const inlineFmt = (s) => s
+                    .replace(/`([^`]+)`/g, '<code>$1</code>')
+                    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+                for (const raw of lines) {
+                    const trimmed = raw.trim();
+                    if (trimmed.startsWith('```')) {
+                        closeLists();
+                        if (!inCode) {
+                            inCode = true;
+                            codeBuf = [];
+                        } else {
+                            html += `<pre><code>${codeBuf.join('\n')}</code></pre>`;
+                            inCode = false;
+                        }
+                        continue;
+                    }
+                    if (inCode) {
+                        codeBuf.push(raw);
+                        continue;
+                    }
+                    if (!trimmed) { closeLists(); continue; }
+                    if (/^[-*_]{3,}$/.test(trimmed)) {
+                        closeLists();
+                        html += '<hr>';
+                    } else if (trimmed.startsWith('#### ')) {
+                        closeLists();
+                        html += `<h4>${inlineFmt(trimmed.slice(5))}</h4>`;
+                    } else if (trimmed.startsWith('### ')) {
+                        closeLists();
+                        html += `<h3>${inlineFmt(trimmed.slice(4))}</h3>`;
+                    } else if (trimmed.startsWith('## ')) {
+                        closeLists();
+                        html += `<h2>${inlineFmt(trimmed.slice(3))}</h2>`;
+                    } else if (trimmed.startsWith('# ')) {
+                        closeLists();
+                        html += `<h1>${inlineFmt(trimmed.slice(2))}</h1>`;
+                    } else if (trimmed.startsWith('&gt; ')) {
+                        closeLists();
+                        html += `<blockquote>${inlineFmt(trimmed.slice(5))}</blockquote>`;
+                    } else if (/^[-*]\s+/.test(trimmed)) {
+                        if (inOl) { html += '</ol>'; inOl = false; }
+                        if (!inUl) { html += '<ul>'; inUl = true; }
+                        html += `<li>${inlineFmt(trimmed.replace(/^[-*]\s+/, ''))}</li>`;
+                    } else if (/^\d+\.\s+/.test(trimmed)) {
+                        if (inUl) { html += '</ul>'; inUl = false; }
+                        if (!inOl) { html += '<ol>'; inOl = true; }
+                        html += `<li>${inlineFmt(trimmed.replace(/^\d+\.\s+/, ''))}</li>`;
+                    } else {
+                        closeLists();
+                        html += `<p>${inlineFmt(trimmed)}</p>`;
+                    }
+                }
+                closeLists();
+                if (inCode && codeBuf.length > 0) {
+                    html += `<pre><code>${codeBuf.join('\n')}</code></pre>`;
+                }
+                return html;
+            }
+
+            /**
+             * =================================================================
+             * 5. 纯 SVG 乾隆通宝铜钱渲染
+             * =================================================================
+             */
+            function createCoinHTML(index) {
+                return `
+                    <div class="coin-scene">
+                        <div class="coin" id="coin-${index}">
+                            <div class="coin-face coin-front">
+                                <svg viewBox="0 0 100 100">
+                                    <defs>
+                                        <radialGradient id="bronzeF${index}" cx="35%" cy="35%" r="65%">
+                                            <stop offset="0%" stop-color="#EBD084"/>
+                                            <stop offset="55%" stop-color="#B8860B"/>
+                                            <stop offset="100%" stop-color="#7D560D"/>
+                                        </radialGradient>
+                                    </defs>
+                                    <circle cx="50" cy="50" r="48" fill="url(#bronzeF${index})" stroke="#6B480A" stroke-width="2"/>
+                                    <circle cx="50" cy="50" r="41" fill="none" stroke="#6B480A" stroke-width="1.2" opacity="0.65"/>
+                                    <rect x="37" y="37" width="26" height="26" rx="1" fill="#F4EFE4" stroke="#6B480A" stroke-width="2.4"/>
+                                    <text x="50" y="27" text-anchor="middle" font-size="14" font-weight="bold" fill="#4A3206">乾</text>
+                                    <text x="50" y="84" text-anchor="middle" font-size="14" font-weight="bold" fill="#4A3206">隆</text>
+                                    <text x="79" y="55" text-anchor="middle" font-size="14" font-weight="bold" fill="#4A3206">通</text>
+                                    <text x="21" y="55" text-anchor="middle" font-size="14" font-weight="bold" fill="#4A3206">宝</text>
+                                </svg>
+                            </div>
+                            <div class="coin-face coin-back">
+                                <svg viewBox="0 0 100 100">
+                                    <defs>
+                                        <radialGradient id="bronzeB${index}" cx="65%" cy="35%" r="65%">
+                                            <stop offset="0%" stop-color="#D4AF37"/>
+                                            <stop offset="60%" stop-color="#9E7312"/>
+                                            <stop offset="100%" stop-color="#69460A"/>
+                                        </radialGradient>
+                                    </defs>
+                                    <circle cx="50" cy="50" r="48" fill="url(#bronzeB${index})" stroke="#5E3E07" stroke-width="2"/>
+                                    <circle cx="50" cy="50" r="41" fill="none" stroke="#5E3E07" stroke-width="1.2" opacity="0.65"/>
+                                    <circle cx="50" cy="50" r="36" fill="none" stroke="#5E3E07" stroke-width="0.6" stroke-dasharray="3 2" opacity="0.5"/>
+                                    <rect x="37" y="37" width="26" height="26" rx="1" fill="#F4EFE4" stroke="#5E3E07" stroke-width="2.4"/>
+                                    <path d="M22 35 Q16 50 22 65 M26 40 Q23 50 26 60" stroke="#422B05" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+                                    <path d="M78 35 Q84 50 78 65 M74 40 Q77 50 74 60" stroke="#422B05" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+                                    <path d="M44 21 Q50 15 56 21" stroke="#422B05" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.7"/>
+                                    <path d="M44 79 Q50 85 56 79" stroke="#422B05" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.7"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            function initCoins() {
+                document.getElementById('coins-container').innerHTML = [0, 1, 2].map(createCoinHTML).join('');
+            }
+
+            /**
+             * =================================================================
+             * 6. 京房纳甲算法（含变爻纳甲、回头生克、进退神、化空与伏神）
+             * =================================================================
+             */
+            function njRelation(pEl, eEl) {
+                const p = NJ_EL.indexOf(pEl);
+                const e = NJ_EL.indexOf(eEl);
+                if (p === e) return '兄弟';
+                if ((e + 1) % 5 === p) return '父母';
+                if ((p + 1) % 5 === e) return '子孙';
+                if ((p + 2) % 5 === e) return '妻财';
+                return '官鬼';
+            }
+
+            function njDayPillar(dateObj, useLateZi) {
+                const d = new Date(dateObj.getTime());
+                if (useLateZi && d.getHours() >= 23) {
+                    d.setDate(d.getDate() + 1);
+                }
+                const y = d.getFullYear();
+                const m = d.getMonth() + 1;
+                const day = d.getDate();
+                const a = Math.floor((14 - m) / 12);
+                const yy = y + 4800 - a;
+                const mm = m + 12 * a - 3;
+                const jdn = day + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045;
+                // 锚点验证：2000-01-01 = 戊午(54)，2026-12-16 = 甲子(0)
+                const idx = (((jdn - 2451545 + 54) % 60) + 60) % 60;
+                return { idx, stem: NJ_ST[idx % 10], branch: NJ_BR[idx % 12] };
+            }
+
+            function njMonthBranch(d) {
+                // 十二节气近似日期（±1 天），小寒 1/6 起丑月
+                const cuts = [
+                    [1, 6, '丑'], [2, 4, '寅'], [3, 6, '卯'], [4, 5, '辰'],
+                    [5, 6, '巳'], [6, 6, '午'], [7, 7, '未'], [8, 8, '申'],
+                    [9, 8, '酉'], [10, 8, '戌'], [11, 7, '亥'], [12, 7, '子']
+                ];
+                let branch = '子';
+                let nearCut = false;
+                const m = d.getMonth() + 1;
+                const day = d.getDate();
+                for (const [cm, cd, b] of cuts) {
+                    if (m === cm && Math.abs(day - cd) <= 1) nearCut = true;
+                    if (m > cm || (m === cm && day >= cd)) branch = b;
+                }
+                return { branch, nearCut };
+            }
+
+            function getBianTags(benBr, benEl, bianBr, bianEl, kong) {
+                const tags = [];
+                const bIdx = NJ_EL.indexOf(benEl);
+                const tIdx = NJ_EL.indexOf(bianEl);
+                if ((tIdx + 1) % 5 === bIdx) tags.push({ text: '回头生', cls: 'tag-sheng' });
+                if ((tIdx + 2) % 5 === bIdx) tags.push({ text: '回头克', cls: 'tag-ke' });
+                if (NJ_ADVANCE[benBr] === bianBr) tags.push({ text: '化进', cls: 'tag-neutral' });
+                if (NJ_RETREAT[benBr] === bianBr) tags.push({ text: '化退', cls: 'tag-neutral' });
+                if (kong.includes(bianBr)) tags.push({ text: '化空', cls: 'tag-kong' });
+                return tags;
+            }
+
+            function computeNajia(benKey, bianKey, yaoArr, dateObj, useLateZi) {
+                const info = NJ_PALACE[benKey];
+                if (!info) return null;
+
+                const lo = TRIGRAMS[benKey.slice(0, 3)];
+                const up = TRIGRAMS[benKey.slice(3, 6)];
+                const bianLo = TRIGRAMS[bianKey.slice(0, 3)];
+                const bianUp = TRIGRAMS[bianKey.slice(3, 6)];
+                const pEl = NJ_TRI_EL[info.palace];
+                const ying = info.shi <= 3 ? info.shi + 3 : info.shi - 3;
+
+                const dp = njDayPillar(dateObj, useLateZi);
+                const mbInfo = njMonthBranch(dateObj);
+                const six0 = [0, 0, 1, 1, 2, 3, 4, 4, 5, 5][NJ_ST.indexOf(dp.stem)];
+                const xunHead = ((dp.idx % 12) - (dp.idx % 10) + 12) % 12;
+                const kong = [NJ_BR[(xunHead + 10) % 12], NJ_BR[(xunHead + 11) % 12]];
+
+                // 计算本卦六爻
+                const presentRels = new Set();
+                const lines = [];
+                for (let i = 0; i < 6; i++) {
+                    const br = i < 3 ? NJ_NAJIA[lo][0][i] : NJ_NAJIA[up][1][i - 3];
+                    const el = NJ_BR_EL[br];
+                    const rel = njRelation(pEl, el);
+                    presentRels.add(rel);
+
+                    const isMoving = Boolean(yaoArr[i] && yaoArr[i].moving);
+                    let bian = null;
+                    if (isMoving) {
+                        // 变爻地支按变卦经卦，六亲一律以本卦卦宫五行为我
+                        const bBr = i < 3 ? NJ_NAJIA[bianLo][0][i] : NJ_NAJIA[bianUp][1][i - 3];
+                        const bEl = NJ_BR_EL[bBr];
+                        const bRel = njRelation(pEl, bEl);
+                        bian = {
+                            branch: bBr,
+                            el: bEl,
+                            rel: bRel,
+                            kong: kong.includes(bBr),
+                            tags: getBianTags(br, el, bBr, bEl, kong)
+                        };
+                    }
+
+                    lines.push({
+                        pos: i,
+                        yang: benKey[i] === '1',
+                        branch: br,
+                        el,
+                        rel,
+                        six: NJ_SIX[(six0 + i) % 6],
+                        shi: info.shi === i + 1,
+                        ying: ying === i + 1,
+                        kong: kong.includes(br),
+                        moving: isMoving,
+                        bian,
+                        fushen: null
+                    });
+                }
+
+                // 计算伏神：缺失的六亲从本宫八纯卦对应爻位借出
+                const missingRels = NJ_ALL_RELS.filter(r => !presentRels.has(r));
+                const fushenList = [];
+                if (missingRels.length > 0) {
+                    const pBranches = NJ_NAJIA[info.palace][0] + NJ_NAJIA[info.palace][1];
+                    for (let i = 0; i < 6; i++) {
+                        const fBr = pBranches[i];
+                        const fEl = NJ_BR_EL[fBr];
+                        const fRel = njRelation(pEl, fEl);
+                        if (missingRels.includes(fRel)) {
+                            const fObj = { pos: i, rel: fRel, branch: fBr, el: fEl, kong: kong.includes(fBr) };
+                            lines[i].fushen = fObj;
+                            fushenList.push(fObj);
+                        }
+                    }
+                }
+
+                return {
+                    palace: info.palace,
+                    pEl,
+                    label: info.label,
+                    shi: info.shi,
+                    ying,
+                    day: dp.stem + dp.branch,
+                    monthBranch: mbInfo.branch,
+                    nearCut: mbInfo.nearCut,
+                    kong,
+                    lateZiApplied: Boolean(useLateZi && dateObj.getHours() >= 23),
+                    hasMoving: lines.some(l => l.moving),
+                    hasFushen: fushenList.length > 0,
+                    fushenList,
+                    lines
+                };
+            }
+
+            function najiaToText(n, benName, bianName) {
+                const header = `- 纳甲排盘：${n.palace}宫（${n.pEl}）${n.label}卦${benName ? `（${benName}${bianName && bianName !== '无' ? ' → ' + bianName : ''}）` : ''}；月建${n.monthBranch}月${n.nearCut ? '（临近节气交接，±1天近似）' : ''}，日辰${n.day}日${n.lateZiApplied ? '（已按晚子时换日）' : ''}，旬空${n.kong.join('')}`;
+                const rows = n.lines.slice().reverse().map(l => {
+                    const tags = [];
+                    if (l.shi) tags.push('世');
+                    if (l.ying) tags.push('应');
+                    if (l.kong) tags.push('空');
+                    const fuStr = l.fushen ? ` [伏:${l.fushen.rel}${l.fushen.branch}${l.fushen.el}${l.fushen.kong ? '空' : ''}]` : '';
+                    let moveStr = '';
+                    if (l.moving && l.bian) {
+                        const bTags = l.bian.tags.map(t => t.text).join('、');
+                        moveStr = ` → 变 ${l.bian.rel}${l.bian.branch}${l.bian.el}${bTags ? `(${bTags})` : ''}`;
+                    }
+                    return `  ${YAO_NAMES[l.pos]}：${l.six} ${l.rel}${l.branch}${l.el}${l.yang ? '(阳)' : '(阴)'}${tags.length ? ' ' + tags.join(' ') : ''}${fuStr}${moveStr}`;
+                });
+                return [header, ...rows].join('\n');
+            }
+
+            function renderMiniYao(yang) {
+                return yang
+                    ? `<div class="mini-yao solid"></div>`
+                    : `<div class="mini-yao broken"><span></span><span></span></div>`;
+            }
+
+            function renderNajia() {
+                const card = document.getElementById('najia-card');
+                if (yaoResults.length < 6) {
+                    currentNajia = null;
+                    card.classList.add('hidden');
+                    return;
+                }
+
+                const benKey = yaoResults.map(y => y.ben).join('');
+                const bianKey = yaoResults.map(y => y.bian).join('');
+                const dt = resolveGuaDate(currentGuaTimestamp, currentGuaTime);
+                if (!dt) {
+                    currentNajia = null;
+                    card.classList.remove('hidden');
+                    card.innerHTML = '<div class="card-header"><span class="card-title">纳甲排盘暂不可用</span></div><p class="muted">这条历史记录的起卦时间无法识别。为避免错误计算日辰、旬空和月建，已暂时跳过纳甲排盘。</p>';
+                    return;
+                }
+                const n = computeNajia(benKey, bianKey, yaoResults, dt, lateZiEnabled);
+                if (!n) {
+                    currentNajia = null;
+                    card.classList.add('hidden');
+                    return;
+                }
+                currentNajia = n;
+
+                const showFuCol = n.hasFushen;
+                const showBianCol = n.hasMoving;
+
+                const rowsHtml = n.lines.slice().reverse().map(l => {
+                    const shiYing = `${l.shi ? '<span style="color:var(--cinnabar);font-weight:700">世</span>' : ''}${l.ying ? '<span style="color:var(--bronze-dark);font-weight:700">应</span>' : ''}`;
+                    const kongTag = l.kong ? '<span class="tag-mini tag-kong">空</span>' : '';
+                    const fuTd = showFuCol
+                        ? `<td class="fushen-cell">${l.fushen ? `${l.fushen.rel}${l.fushen.branch}${l.fushen.el}${l.fushen.kong ? '<span class="tag-mini tag-kong">空</span>' : ''}` : ''}</td>`
+                        : '';
+                    let bianTd = '';
+                    if (showBianCol) {
+                        if (l.moving && l.bian) {
+                            const tagHtml = l.bian.tags.map(t => `<span class="tag-mini ${t.cls}">${t.text}</span>`).join('');
+                            bianTd = `<td class="bian-cell"><span class="tag-mini tag-move" style="margin-left:0">动</span> <strong>${l.bian.rel}${l.bian.branch}</strong>${l.bian.el}${tagHtml ? `<div style="margin-top:2px">${tagHtml}</div>` : ''}</td>`;
+                        } else {
+                            bianTd = `<td style="color:#B5AB9B">—</td>`;
+                        }
+                    }
+
+                    return `
+                        <tr class="${l.moving ? 'is-moving' : ''}">
+                            <td style="color:var(--ink-muted)">${YAO_SHORT[l.pos]}</td>
+                            <td>${l.six}</td>
+                            ${fuTd}
+                            <td>${l.rel}<strong>${l.branch}</strong>${l.el}${kongTag}</td>
+                            <td>${renderMiniYao(l.yang)}</td>
+                            <td>${shiYing}</td>
+                            ${bianTd}
+                        </tr>
+                    `;
+                }).join('');
+
+                card.classList.remove('hidden');
+                card.innerHTML = `
+                    <div class="card-header" style="margin-bottom:8px">
+                        <span class="card-title">纳甲排盘 · ${esc(n.palace)}宫（${n.pEl}）${esc(n.label)}</span>
+                        <button type="button" id="btn-copy-najia" class="btn-link">复制排盘</button>
+                    </div>
+                    <div class="najia-meta">
+                        <span>月建 <strong>${n.monthBranch}月</strong></span>
+                        <span>日辰 <strong>${n.day}日</strong></span>
+                        <span>旬空 <strong>${n.kong.join('')}</strong></span>
+                        ${n.nearCut ? '<span style="color:var(--cinnabar)">※ 临近节气交接日，月建仅供参考</span>' : ''}
+                    </div>
+                    <div class="najia-table-wrap">
+                        <table class="najia-table">
+                            <thead>
+                                <tr>
+                                    <th>爻</th>
+                                    <th>六神</th>
+                                    ${showFuCol ? '<th>伏神</th>' : ''}
+                                    <th>六亲地支</th>
+                                    <th>象</th>
+                                    <th>世应</th>
+                                    ${showBianCol ? '<th style="text-align:left;padding-left:6px">动变</th>' : ''}
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>
+                    </div>
+                    <div class="najia-footer">
+                        <label class="inline-check">
+                            <input type="checkbox" id="chk-late-zi" ${lateZiEnabled ? 'checked' : ''}>
+                            <span>晚子时换日（23:00后作次日）</span>
+                        </label>
+                        <span>月建按节气近似（±1天）${n.lateZiApplied ? ' · 已换日' : ''}</span>
+                    </div>
+                `;
+
+                document.getElementById('chk-late-zi').addEventListener('change', (e) => {
+                    lateZiEnabled = e.target.checked;
+                    persistLateZi(lateZiEnabled);
+                    renderNajia();
+                    updateHistoryRecordLateZi(currentRecordId, lateZiEnabled);
+                });
+
+                document.getElementById('btn-copy-najia').addEventListener('click', () => {
+                    copyText(buildShareText(), '卦盘文本已复制（不含任何 API 信息）');
+                });
+            }
+
+            /**
+             * =================================================================
+             * 7. 六爻摇卦与排盘主流程
+             * =================================================================
+             */
+            function yaoFromCoins(coins) {
+                const normalized = coins.map(Boolean);
+                const backCount = normalized.filter(Boolean).length;
+
+                // 固定规则：0背=6老阴，1背=7少阳，2背=8少阴，3背=9老阳。
+                if (backCount === 0) {
+                    return { coins: normalized, label: '老阴', backCount, ben: '0', bian: '1', moving: true, symbol: '×' };
+                }
+                if (backCount === 1) {
+                    return { coins: normalized, label: '少阳', backCount, ben: '1', bian: '1', moving: false, symbol: '' };
+                }
+                if (backCount === 2) {
+                    return { coins: normalized, label: '少阴', backCount, ben: '0', bian: '0', moving: false, symbol: '' };
+                }
+                return { coins: normalized, label: '老阳', backCount, ben: '1', bian: '0', moving: true, symbol: '○' };
+            }
+
+            function generateSingleYao() {
+                // 使用独立随机字节的最低位生成三枚公平铜钱；true = 背。
+                // getRandomValues 不依赖 Math.random，且不使用有偏的取模映射。
+                const randomBytes = new Uint8Array(3);
+                crypto.getRandomValues(randomBytes);
+                const coins = Array.from(randomBytes, byte => (byte & 1) === 1);
+                return yaoFromCoins(coins);
+            }
+
+            function renderYaoLineHTML(type, moving = false, symbol = '') {
+                if (type === null) {
+                    return `<div class="yao-row"><div class="yao-bar-wrap"><div class="yao-placeholder"></div></div></div>`;
+                }
+                const bar = type === '1'
+                    ? `<div class="yao-bar-solid"></div>`
+                    : `<div class="yao-bar-broken"><span></span><span></span></div>`;
+                const mark = moving
+                    ? `<span class="yao-mark">${esc(symbol)}</span>`
+                    : `<span class="yao-mark"></span>`;
+                return `<div class="yao-row ${moving ? 'yao-moving' : ''}"><div class="yao-bar-wrap">${bar}</div>${mark}</div>`;
+            }
+
+            function renderYaoDetails() {
+                const box = document.getElementById('yao-details-box');
+                const list = document.getElementById('yao-details-list');
+                if (yaoResults.length === 0) {
+                    box.classList.add('hidden');
+                    return;
+                }
+                box.classList.remove('hidden');
+                list.innerHTML = yaoResults.map((y, i) => {
+                    const coinStr = y.coins.map(b => b ? '背' : '字').join('');
+                    return `
+                        <div class="yao-detail-item">
+                            <span style="color:var(--ink-light)">${YAO_NAMES[i]} [${coinStr}]</span>
+                            <span style="font-weight:700;color:${y.moving ? 'var(--cinnabar)' : 'var(--ink-black)'}">${esc(y.label)}${y.symbol ? ' ' + esc(y.symbol) : ''}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            function renderBoard(isRestored = false) {
+                let benHTML = '';
+                let bianHTML = '';
+                const hasMoving = yaoResults.some(y => y.moving);
+
+                for (let i = 0; i < 6; i++) {
+                    const y = yaoResults[i];
+                    if (!y) {
+                        benHTML += renderYaoLineHTML(null);
+                        bianHTML += renderYaoLineHTML(null);
+                    } else {
+                        benHTML += renderYaoLineHTML(y.ben, y.moving, y.symbol);
+                        bianHTML += hasMoving ? renderYaoLineHTML(y.bian, y.moving, '') : renderYaoLineHTML(null);
+                    }
+                }
+
+                document.getElementById('ben-gua-lines').innerHTML = benHTML;
+                document.getElementById('bian-gua-lines').innerHTML = bianHTML;
+                renderYaoDetails();
+
+                const stepEl = document.getElementById('step-indicator');
+                const btnToss = document.getElementById('btn-toss');
+                const interpCard = document.getElementById('interpretation-card');
+
+                if (yaoResults.length < 6) {
+                    stepEl.textContent = `待起${YAO_NAMES[yaoResults.length]} (${yaoResults.length}/6)`;
+                    btnToss.disabled = false;
+                    btnToss.textContent = '摇 一 爻';
+                    document.getElementById('ben-gua-name').textContent = '本卦（待成）';
+                    document.getElementById('bian-gua-name').textContent = '变卦（—）';
+                    document.getElementById('moving-summary').textContent = `已摇 ${yaoResults.length} 爻，还需 ${6 - yaoResults.length} 爻成卦`;
+                    interpCard.classList.add('hidden');
+                    document.getElementById('najia-card').classList.add('hidden');
+                    currentNajia = null;
+                } else {
+                    stepEl.textContent = '卦象已成 (6/6)';
+                    btnToss.disabled = true;
+                    btnToss.textContent = '已 成 卦';
+                    finalizeHexagram(!isRestored);
+                }
+            }
+
+            function finalizeHexagram(shouldSave = true) {
+                const benKey = yaoResults.map(y => y.ben).join('');
+                const bianKey = yaoResults.map(y => y.bian).join('');
+                const movingIndices = yaoResults.map((y, idx) => y.moving ? YAO_NAMES[idx] : null).filter(Boolean);
+                const benInfo = HEXAGRAMS[benKey] || { name: '未知卦', ci: '', desc: '' };
+                const bianInfo = HEXAGRAMS[bianKey] || { name: '未知卦', ci: '', desc: '' };
+
+                if (shouldSave && !currentGuaTimestamp && !currentGuaTime) {
+                    currentGuaTimestamp = Date.now();
+                    currentGuaTime = formatLocalTime(currentGuaTimestamp);
+                } else if (!currentGuaTime && currentGuaTimestamp) {
+                    currentGuaTime = formatLocalTime(currentGuaTimestamp);
+                }
+
+                document.getElementById('ben-gua-name').textContent = benInfo.name;
+                document.getElementById('gua-time').textContent = currentGuaTime || '起卦时间缺失';
+                document.getElementById('interpretation-card').classList.remove('hidden');
+
+                const qText = document.getElementById('question-input').value.trim();
+                document.getElementById('display-question').textContent = qText ? `问：${qText}` : '未填所问之事';
+                document.getElementById('interp-ben-title').textContent = benInfo.name;
+                document.getElementById('interp-ben-trigrams').textContent = getTrigramLabel(benKey);
+                document.getElementById('interp-ben-ci').textContent = `卦辞：${benInfo.ci}`;
+                document.getElementById('interp-ben-desc').textContent = benInfo.desc;
+
+                const movingSummary = document.getElementById('moving-summary');
+                if (movingIndices.length > 0) {
+                    document.getElementById('bian-gua-name').textContent = bianInfo.name;
+                    movingSummary.innerHTML = `动爻提示：<span style="font-weight:700;color:var(--cinnabar)">${esc(movingIndices.join('、'))}动</span>（${esc(benInfo.name)} → ${esc(bianInfo.name)}）`;
+                    document.getElementById('interp-bian-box').classList.remove('hidden');
+                    document.getElementById('interp-bian-title').textContent = bianInfo.name;
+                    document.getElementById('interp-bian-trigrams').textContent = getTrigramLabel(bianKey);
+                    document.getElementById('interp-bian-ci').textContent = `卦辞：${bianInfo.ci}`;
+                    document.getElementById('interp-bian-desc').textContent = bianInfo.desc;
+                } else {
+                    document.getElementById('bian-gua-name').textContent = '变卦（无）';
+                    movingSummary.innerHTML = `动爻提示：<span style="font-weight:700;color:var(--ink-mid)">六爻安静（无动爻）</span>`;
+                    document.getElementById('interp-bian-box').classList.add('hidden');
+                }
+
+                renderNajia();
+                refreshCurrentStyleTag();
+
+                if (shouldSave) {
+                    currentRecordId = Date.now();
+                    currentAiText = '';
+                    document.getElementById('ai-result-card').classList.add('hidden');
+                    document.getElementById('ai-content').innerHTML = '';
+                    document.getElementById('ai-error').classList.add('hidden');
+                    document.getElementById('prompt-inspector').classList.add('hidden');
+                    saveHistoryRecord({
+                        id: currentRecordId,
+                        timestamp: currentGuaTimestamp,
+                        time: currentGuaTime,
+                        lateZi: lateZiEnabled,
+                        question: qText,
+                        yaoResults: JSON.parse(JSON.stringify(yaoResults)),
+                        benName: benInfo.name,
+                        bianName: movingIndices.length > 0 ? bianInfo.name : '无',
+                        movingText: movingIndices.length > 0 ? `${movingIndices.join('、')}动` : '六爻安静',
+                        aiInterpretation: '',
+                        aiStyleLabel: ''
+                    });
+                }
+            }
+
+            function tossOnce() {
+                if (isTossing || yaoResults.length >= 6) return;
+                isTossing = true;
+                document.getElementById('btn-toss').disabled = true;
+                document.getElementById('btn-quick').disabled = true;
+
+                const result = generateSingleYao();
+                playCoinClink();
+
+                result.coins.forEach((isBack, i) => {
+                    const coin = document.getElementById(`coin-${i}`);
+                    coin.classList.remove('animating-front', 'animating-back', 'show-back');
+                    void coin.offsetWidth;
+                    coin.classList.add(isBack ? 'animating-back' : 'animating-front');
+                });
+
+                setTimeout(() => {
+                    result.coins.forEach((isBack, i) => {
+                        const coin = document.getElementById(`coin-${i}`);
+                        coin.classList.remove('animating-front', 'animating-back');
+                        if (isBack) coin.classList.add('show-back');
+                    });
+                    const name = YAO_NAMES[yaoResults.length];
+                    yaoResults.push(result);
+                    if (yaoResults.length === 6) {
+                        currentGuaTimestamp = Date.now();
+                        currentGuaTime = formatLocalTime(currentGuaTimestamp);
+                    }
+
+                    const coinDesc = result.coins.map(b => b ? '背' : '字').join(' ');
+                    const badge = result.moving
+                        ? `<span style="color:var(--cinnabar);font-weight:700">${result.symbol} 动爻</span>`
+                        : '静爻';
+                    document.getElementById('last-toss-info').innerHTML = `${name}：[${coinDesc}] → <strong>${result.label}</strong>（${badge}）`;
+
+                    isTossing = false;
+                    document.getElementById('btn-quick').disabled = false;
+                    renderBoard(false);
+                }, 800);
+            }
+
+            function quickGenerate() {
+                if (isTossing) return;
+                if (yaoResults.length >= 6) yaoResults = [];
+                while (yaoResults.length < 6) {
+                    yaoResults.push(generateSingleYao());
+                }
+                currentGuaTimestamp = Date.now();
+                currentGuaTime = formatLocalTime(currentGuaTimestamp);
+                const last = yaoResults[5];
+                last.coins.forEach((isBack, i) => {
+                    const coin = document.getElementById(`coin-${i}`);
+                    coin.classList.remove('animating-front', 'animating-back', 'show-back');
+                    if (isBack) coin.classList.add('show-back');
+                });
+                playCoinClink();
+                document.getElementById('last-toss-info').textContent = '已一键成卦，结果如下方卦盘所示';
+                renderBoard(false);
+            }
+
+            function resetAll() {
+                if (isTossing) return;
+                stopAiGeneration('switch');
+                yaoResults = [];
+                currentGuaTime = '';
+                currentGuaTimestamp = 0;
+                currentRecordId = null;
+                currentAiText = '';
+                currentNajia = null;
+                lateZiEnabled = Boolean(loadSettingsFromStorage().lateZi);
+                document.getElementById('ai-result-card').classList.add('hidden');
+                document.getElementById('ai-content').innerHTML = '';
+                document.getElementById('ai-error').classList.add('hidden');
+                document.getElementById('prompt-inspector').classList.add('hidden');
+                [0, 1, 2].forEach(i => {
+                    const c = document.getElementById(`coin-${i}`);
+                    if (c) c.classList.remove('animating-front', 'animating-back', 'show-back');
+                });
+                document.getElementById('last-toss-info').textContent = '心诚则灵，点击下方按钮起卦';
+                document.getElementById('gua-time').textContent = '自下而上 · 初爻起';
+                renderBoard(false);
+            }
+
+            /**
+             * =================================================================
+             * 8. 设置管理（API Key 默认仅存内存，显式勾选才落盘）
+             * =================================================================
+             */
+            function loadSettingsFromStorage() {
+                const defaults = {
+                    baseUrl: 'https://api.deepseek.com/v1',
+                    apiKey: '',
+                    rememberKey: false,
+                    model: 'deepseek-chat',
+                    styleKey: 'traditional',
+                    systemPrompt: PROMPT_PRESETS.traditional.text,
+                    lateZi: false
+                };
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+                    if (!raw) return defaults;
+                    const saved = JSON.parse(raw);
+                    if (!saved || typeof saved !== 'object') return defaults;
+                    const merged = { ...defaults, ...saved };
+                    ['baseUrl', 'apiKey', 'model', 'styleKey', 'systemPrompt'].forEach(k => {
+                        if (typeof merged[k] !== 'string') merged[k] = defaults[k];
+                    });
+                    if (typeof merged.lateZi !== 'boolean') merged.lateZi = defaults.lateZi;
+                    // 兼容旧版：如果旧记录里存了 apiKey，但未带 rememberKey 字段，则识别为已保存在本地
+                    if (typeof saved.rememberKey !== 'boolean') {
+                        merged.rememberKey = Boolean(merged.apiKey.trim());
+                    }
+                    return merged;
+                } catch {
+                    return defaults;
+                }
+            }
+
+            function getActiveSettings() {
+                const saved = loadSettingsFromStorage();
+                return {
+                    ...saved,
+                    apiKey: memoryApiKey || (saved.rememberKey ? saved.apiKey : '')
+                };
+            }
+
+            function persistSettings(cfg, shouldRememberKey) {
+                const keyToStore = shouldRememberKey ? (cfg.apiKey || '').trim() : '';
+                memoryApiKey = (cfg.apiKey || '').trim();
+                isKeyRemembered = Boolean(shouldRememberKey && keyToStore);
+                try {
+                    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify({
+                        baseUrl: cfg.baseUrl,
+                        apiKey: keyToStore,
+                        rememberKey: Boolean(shouldRememberKey),
+                        model: cfg.model,
+                        styleKey: cfg.styleKey,
+                        systemPrompt: cfg.systemPrompt,
+                        lateZi: lateZiEnabled
+                    }));
+                } catch {
+                    showToast('本地存储不可用，设置仅在本次页面有效');
+                }
+                updateApiStatusDot();
+                refreshCurrentStyleTag();
+            }
+
+            function persistLateZi(val) {
+                const saved = loadSettingsFromStorage();
+                try {
+                    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify({ ...saved, lateZi: Boolean(val) }));
+                } catch {}
+            }
+
+            function getStyleDisplayLabel(styleKey) {
+                if (styleKey && PROMPT_PRESETS[styleKey]) return PROMPT_PRESETS[styleKey].label;
+                return '自定义';
+            }
+
+            function updateApiStatusDot() {
+                const dot = document.getElementById('api-status-dot');
+                const btn = document.getElementById('btn-settings');
+                if (!memoryApiKey) {
+                    dot.classList.add('hidden');
+                    btn.title = 'API 与提示词设置（未配置 Key）';
+                } else if (isKeyRemembered) {
+                    dot.classList.remove('hidden', 'memory');
+                    btn.title = 'API 与提示词设置（Key 已保存于本设备）';
+                } else {
+                    dot.classList.remove('hidden');
+                    dot.classList.add('memory');
+                    btn.title = 'API 与提示词设置（Key 仅存内存，刷新销毁）';
+                }
+            }
+
+            function updateKeyStatusText() {
+                const el = document.getElementById('key-storage-status');
+                if (!memoryApiKey) {
+                    el.textContent = '未配置';
+                    el.style.color = 'var(--ink-muted)';
+                } else if (isKeyRemembered) {
+                    el.textContent = '已保存于本设备';
+                    el.style.color = 'var(--ok-green)';
+                } else {
+                    el.textContent = '仅存内存（刷新销毁）';
+                    el.style.color = 'var(--bronze-dark)';
+                }
+            }
+
+            function refreshCurrentStyleTag() {
+                const cfg = loadSettingsFromStorage();
+                document.getElementById('current-style-tag').textContent = `当前风格：${getStyleDisplayLabel(cfg.styleKey)}`;
+            }
+
+            function syncModalStyleButtons() {
+                document.getElementById('modal-style-badge').textContent = getStyleDisplayLabel(draftStyleKey);
+                document.querySelectorAll('.style-preset-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.getAttribute('data-style') === draftStyleKey);
+                });
+            }
+
+            function updatePromptCharCount() {
+                const val = document.getElementById('system-prompt-input').value;
+                document.getElementById('prompt-char-count').textContent = `${val.length} 字`;
+            }
+
+            function switchSettingsTab(tab) {
+                const isApi = tab === 'api';
+                document.getElementById('tab-panel-api').classList.toggle('hidden', !isApi);
+                document.getElementById('tab-panel-prompt').classList.toggle('hidden', isApi);
+                document.getElementById('tab-btn-api').classList.toggle('active', isApi);
+                document.getElementById('tab-btn-prompt').classList.toggle('active', !isApi);
+            }
+
+            function openSettingsModal(defaultTab = 'api') {
+                const saved = loadSettingsFromStorage();
+                document.getElementById('api-base-url').value = saved.baseUrl;
+                document.getElementById('api-key').value = memoryApiKey;
+                document.getElementById('api-key').type = 'password';
+                document.getElementById('btn-toggle-key').textContent = '显示';
+                document.getElementById('chk-remember-key').checked = isKeyRemembered;
+                document.getElementById('api-model').value = saved.model;
+                document.getElementById('system-prompt-input').value = saved.systemPrompt;
+                draftStyleKey = saved.styleKey;
+                document.getElementById('api-test-msg').classList.add('hidden');
+                syncModalStyleButtons();
+                updatePromptCharCount();
+                updateKeyStatusText();
+                switchSettingsTab(defaultTab);
+                document.getElementById('settings-modal').classList.remove('hidden');
+            }
+
+            function closeSettingsModal() {
+                document.getElementById('settings-modal').classList.add('hidden');
+            }
+
+            function showApiTestMsg(text, ok) {
+                const el = document.getElementById('api-test-msg');
+                el.className = `alert-box ${ok ? 'alert-ok' : 'alert-err'}`;
+                el.textContent = text;
+            }
+
+            /**
+             * =================================================================
+             * 9. 组装提示词与 AI 流式深度解卦
+             * =================================================================
+             */
+            function buildUserPrompt() {
+                const benKey = yaoResults.map(y => y.ben).join('');
+                const bianKey = yaoResults.map(y => y.bian).join('');
+                const benInfo = HEXAGRAMS[benKey] || { name: '未知卦', ci: '' };
+                const bianInfo = HEXAGRAMS[bianKey] || { name: '未知卦', ci: '' };
+                const movingIndices = yaoResults.map((y, idx) => y.moving ? YAO_NAMES[idx] : null).filter(Boolean);
+                const qText = document.getElementById('question-input').value.trim() || '未填写，请做通用综合解读';
+
+                const details = yaoResults.map((y, idx) => {
+                    const coinStr = y.coins.map(b => b ? '背' : '字').join('');
+                    return `- ${YAO_NAMES[idx]}：${y.label}（${y.ben === '1' ? '阳爻' : '阴爻'}，${y.moving ? '动爻 ' + y.symbol : '静爻'}，铜钱[${coinStr}]）`;
+                }).join('\n');
+
+                let text = `起卦信息如下，请为我解读：
+- 所问之事：${qText}
+- 起卦时间：${currentGuaTime || '未知（历史记录缺失起卦时间）'}
+- 本卦：${benInfo.name}（${getTrigramLabel(benKey)}，卦辞：${benInfo.ci}）
+- 变卦：${movingIndices.length > 0 ? `${bianInfo.name}（${getTrigramLabel(bianKey)}，卦辞：${bianInfo.ci}）` : '无（六爻安静）'}
+- 动爻：${movingIndices.length > 0 ? movingIndices.join('、') + '动' : '六爻安静'}
+- 六爻明细（自下而上）：
+${details}`;
+
+                if (currentNajia) {
+                    text += '\n' + najiaToText(currentNajia, benInfo.name, movingIndices.length > 0 ? bianInfo.name : '无');
+                }
+                return text;
+            }
+
+            function buildShareText() {
+                if (yaoResults.length < 6) return '';
+                let out = `【六爻铜钱占卜排盘】\n` + buildUserPrompt().replace('起卦信息如下，请为我解读：\n', '');
+                if (currentAiText) {
+                    out += `\n\n【AI 参考解读】\n${currentAiText}`;
+                }
+                return out;
+            }
+
+            let aiRequestSeq = 0;
+
+            function resetAiButtonState() {
+                document.getElementById('btn-ai-interpret').disabled = false;
+                document.getElementById('btn-retry-ai').disabled = false;
+                document.getElementById('btn-ai-text').textContent = 'AI 深度解卦';
+                const btnStop = document.getElementById('btn-ai-stop');
+                btnStop.disabled = false;
+                btnStop.classList.add('hidden');
+            }
+
+            function stopAiGeneration(reason = 'switch') {
+                if (reason !== 'user-stop') {
+                    aiRequestSeq += 1;
+                } else {
+                    document.getElementById('btn-ai-stop').disabled = true;
+                }
+                if (activeAbortController) {
+                    const ctrl = activeAbortController;
+                    activeAbortController = null;
+                    ctrl.abort();
+                }
+                if (reason === 'switch') {
+                    resetAiButtonState();
+                    document.getElementById('ai-loading').classList.add('hidden');
+                }
+            }
+
+            // 预设供应商以外的域名：每个页面会话首次发送 Key 前确认一次
+            const trustedHosts = new Set(Object.values(API_PROVIDERS).filter(p => p.baseUrl).map(p => { try { return new URL(p.baseUrl).hostname; } catch { return ''; } }));
+            const confirmedHosts = new Set();
+            function confirmKeyTarget(check, hasKey) {
+                if (!hasKey || check.isLocal || trustedHosts.has(check.host) || confirmedHosts.has(check.host)) return true;
+                const ok = window.confirm(`你的 API Key 将发送到：\n${check.host}\n\n这不是内置的官方供应商。请只确认你完全信任的地址（不明中转站可能盗用 Key 并产生费用）。\n\n确认发送吗？`);
+                if (ok) confirmedHosts.add(check.host);
+                return ok;
+            }
+            const MAX_SYSTEM_PROMPT_CHARS = 4000;
+            const MAX_OUTPUT_TOKENS = 1500;
+            const AI_COOLDOWN_MS = 3000;
+            let lastAiStart = 0;
+            let aiCallCount = 0;
+
+            async function requestAiInterpretation() {
+                if (yaoResults.length < 6) return;
+                const cfg = getActiveSettings();
+                const check = buildAndValidateEndpoint(cfg.baseUrl);
+                if (!check.ok) {
+                    openSettingsModal('api');
+                    showApiTestMsg(check.error, false);
+                    return;
+                }
+                if (!cfg.apiKey.trim() && !check.isLocal) {
+                    openSettingsModal('api');
+                    showApiTestMsg('请先填写并保存 API Key 后再进行 AI 解卦（默认仅存内存，刷新即销毁）。', false);
+                    return;
+                }
+                if (Date.now() - lastAiStart < AI_COOLDOWN_MS) {
+                    showToast('请求过于频繁，请稍候几秒再试');
+                    return;
+                }
+                if (!confirmKeyTarget(check, Boolean(cfg.apiKey.trim()))) return;
+                if ((cfg.systemPrompt || '').length > MAX_SYSTEM_PROMPT_CHARS) {
+                    openSettingsModal('prompt');
+                    showToast(`系统提示词过长（上限 ${MAX_SYSTEM_PROMPT_CHARS} 字），请精简后再试`);
+                    return;
+                }
+                lastAiStart = Date.now();
+                aiCallCount += 1;
+
+                stopAiGeneration('replaced');
+                const controller = new AbortController();
+                const reqSeq = ++aiRequestSeq;
+                activeAbortController = controller;
+                const targetRecordId = currentRecordId;
+                const isLatest = () => reqSeq === aiRequestSeq;
+                let reqText = '';
+
+                const systemPrompt = (cfg.systemPrompt || PROMPT_PRESETS.traditional.text).trim();
+                const userPrompt = buildUserPrompt();
+                const styleLabel = getStyleDisplayLabel(cfg.styleKey);
+                currentAiText = '';
+
+                const card = document.getElementById('ai-result-card');
+                const loading = document.getElementById('ai-loading');
+                const errBox = document.getElementById('ai-error');
+                const content = document.getElementById('ai-content');
+                const btnStart = document.getElementById('btn-ai-interpret');
+                const btnRetry = document.getElementById('btn-retry-ai');
+                const btnStop = document.getElementById('btn-ai-stop');
+                const inspector = document.getElementById('prompt-inspector');
+
+                card.classList.remove('hidden');
+                loading.classList.remove('hidden');
+                errBox.classList.add('hidden');
+                content.innerHTML = '';
+                document.getElementById('ai-style-used').textContent = styleLabel;
+                document.getElementById('ai-model-tag').textContent = `${cfg.model || 'custom'} · 本次第 ${aiCallCount} 次调用`;
+                document.getElementById('inspect-system-prompt').textContent = systemPrompt;
+                document.getElementById('inspect-user-prompt').textContent = userPrompt;
+                inspector.classList.remove('hidden');
+                inspector.open = false;
+
+                btnStart.disabled = true;
+                btnRetry.disabled = true;
+                document.getElementById('btn-ai-text').textContent = '推演中…';
+                btnStop.disabled = false;
+                btnStop.classList.remove('hidden');
+
+                const headers = { 'Content-Type': 'application/json' };
+                if (cfg.apiKey.trim()) {
+                    headers['Authorization'] = `Bearer ${cfg.apiKey.trim()}`;
+                }
+
+                try {
+                    const res = await fetch(check.endpoint, {
+                        method: 'POST',
+                        headers,
+                        credentials: 'omit',
+                        referrerPolicy: 'no-referrer',
+                        cache: 'no-store',
+                        redirect: 'error',
+                        body: JSON.stringify({
+                            model: cfg.model.trim() || 'deepseek-chat',
+                            messages: [
+                                { role: 'system', content: systemPrompt },
+                                { role: 'user', content: userPrompt }
+                            ],
+                            temperature: 0.7,
+                            max_tokens: MAX_OUTPUT_TOKENS,
+                            stream: true
+                        }),
+                        signal: controller.signal
+                    });
+
+                    if (!isLatest()) return;
+                    if (!res.ok) {
+                        let msg = `HTTP ${res.status}`;
+                        try {
+                            const j = await res.json();
+                            msg = j.error?.message || msg;
+                        } catch {}
+                        msg = scrubKey(msg, cfg.apiKey.trim());
+                        if (res.status === 401) throw new Error(`401 鉴权失败，请检查 API Key 是否正确（${msg}）`);
+                        throw new Error(msg);
+                    }
+
+                    loading.classList.add('hidden');
+                    const contentType = res.headers.get('content-type') || '';
+
+                    if (contentType.includes('text/event-stream') && res.body) {
+                        const reader = res.body.getReader();
+                        const decoder = new TextDecoder('utf-8');
+                        let buffer = '';
+                        let fin = false;
+
+                        while (!fin) {
+                            const { done, value } = await reader.read();
+                            if (!isLatest()) return;
+                            if (done) {
+                                fin = true;
+                                buffer += decoder.decode() + '\n';
+                            } else {
+                                buffer += decoder.decode(value, { stream: true });
+                            }
+                            const lines = buffer.split('\n');
+                            buffer = lines.pop() || '';
+                            for (const line of lines) {
+                                const trimmed = line.trim();
+                                if (!trimmed.startsWith('data:')) continue;
+                                const payload = trimmed.slice(5).trim();
+                                if (payload === '[DONE]') continue;
+                                try {
+                                    const parsed = JSON.parse(payload);
+                                    const delta = parsed.choices?.[0]?.delta?.content || '';
+                                    if (delta) {
+                                        reqText += delta;
+                                        currentAiText = reqText;
+                                        content.innerHTML = renderSafeMarkdown(reqText);
+                                    }
+                                } catch {}
+                            }
+                        }
+                    } else {
+                        const data = await res.json();
+                        if (!isLatest()) return;
+                        reqText = data.choices?.[0]?.message?.content || '';
+                        currentAiText = reqText;
+                        content.innerHTML = renderSafeMarkdown(reqText);
+                    }
+
+                    if (!isLatest()) return;
+                    if (!reqText) {
+                        throw new Error('接口未返回有效文本，请检查模型名称是否支持对话输出。');
+                    }
+                    updateHistoryRecordAi(targetRecordId, reqText, styleLabel);
+                } catch (err) {
+                    if (!isLatest()) return;
+                    loading.classList.add('hidden');
+                    if (err.name === 'AbortError') {
+                        if (reqText) {
+                            updateHistoryRecordAi(targetRecordId, reqText, styleLabel);
+                            showToast('已停止生成');
+                        } else {
+                            errBox.classList.remove('hidden');
+                            errBox.textContent = '已取消本次 AI 解卦请求。';
+                        }
+                    } else {
+                        const safeMsg = scrubKey(err.message || '网络异常或跨域（CORS）被拦截', cfg.apiKey.trim());
+                        errBox.classList.remove('hidden');
+                        errBox.textContent = `解卦失败：${safeMsg}。请检查接口地址、Key 或确认官方供应商支持浏览器跨域访问（本地默认仅放行 11434 端口，勿填入不明免费中转站）。`;
+                    }
+                } finally {
+                    if (isLatest()) {
+                        activeAbortController = null;
+                        loading.classList.add('hidden');
+                        resetAiButtonState();
+                    }
+                }
+            }
+
+            /**
+             * =================================================================
+             * 10. 本地历史记录管理（绝不保存任何 API Key 或请求头）
+             * =================================================================
+             */
+            function getHistoryList() {
+                try {
+                    const list = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY));
+                    return Array.isArray(list) ? list : [];
+                } catch {
+                    return [];
+                }
+            }
+
+            function saveHistoryList(list) {
+                try {
+                    localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(list));
+                } catch {}
+                updateHistoryBadge();
+            }
+
+            function saveHistoryRecord(record) {
+                const list = getHistoryList();
+                list.unshift(record);
+                if (list.length > 50) list.pop();
+                saveHistoryList(list);
+            }
+
+            function updateHistoryRecordAi(recordId, text, styleLabel) {
+                if (!recordId || !text) return;
+                const list = getHistoryList();
+                const target = list.find(item => item.id === recordId);
+                if (target) {
+                    target.aiInterpretation = text;
+                    target.aiStyleLabel = styleLabel;
+                    saveHistoryList(list);
+                }
+            }
+
+            function updateHistoryRecordLateZi(recordId, lateZiVal) {
+                if (!recordId) return;
+                const list = getHistoryList();
+                const target = list.find(item => item.id === recordId);
+                if (target) {
+                    target.lateZi = Boolean(lateZiVal);
+                    saveHistoryList(list);
+                }
+            }
+
+            function updateHistoryBadge() {
+                const count = getHistoryList().length;
+                const badge = document.getElementById('history-badge');
+                if (count > 0) {
+                    badge.textContent = count > 99 ? '99+' : String(count);
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
+
+            function isValidYaoResults(results) {
+                return Array.isArray(results) && results.length === 6 && results.every(y =>
+                    y && Array.isArray(y.coins) && y.coins.length === 3 &&
+                    y.coins.every(v => typeof v === 'boolean') &&
+                    (y.ben === '0' || y.ben === '1') &&
+                    (y.bian === '0' || y.bian === '1') &&
+                    typeof y.moving === 'boolean'
+                );
+            }
+
+            function renderHistoryList() {
+                const list = getHistoryList();
+                const container = document.getElementById('history-list');
+                if (list.length === 0) {
+                    container.innerHTML = `<div class="hist-empty">暂无历史占卜记录</div>`;
+                    return;
+                }
+                container.innerHTML = list.map((item, idx) => `
+                    <div class="hist-item">
+                        <div class="hist-top">
+                            <span>${esc(item.time)}</span>
+                            <span style="color:var(--cinnabar);font-weight:600">${esc(item.movingText)}</span>
+                        </div>
+                        <div class="truncate" style="font-weight:600;color:var(--ink-black)">问：${esc(item.question) || '（未填具体事项）'}</div>
+                        <div class="hist-bottom">
+                            <div class="hist-badges">
+                                <span class="hist-tag">${esc(item.benName)}</span>
+                                ${item.bianName && item.bianName !== '无' ? `<span style="color:var(--ink-muted)">→</span><span class="hist-tag bian">${esc(item.bianName)}</span>` : ''}
+                                ${item.aiInterpretation ? `<span class="hist-tag ai">已AI解</span>` : ''}
+                            </div>
+                            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+                                <button type="button" data-load-idx="${idx}" class="btn-link btn-load-hist">载入回看</button>
+                                <button type="button" data-del-idx="${idx}" class="btn-link danger btn-del-hist">删除</button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+
+                container.querySelectorAll('.btn-load-hist').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        if (isTossing) {
+                            showToast('正在摇卦中，请稍候再载入历史记录');
+                            return;
+                        }
+                        const item = getHistoryList()[Number(btn.getAttribute('data-load-idx'))];
+                        if (!item || !isValidYaoResults(item.yaoResults)) {
+                            showToast('这条历史记录的数据不完整或已损坏，无法载入');
+                            return;
+                        }
+                        stopAiGeneration('switch');
+                        yaoResults = item.yaoResults.map(y => yaoFromCoins(y.coins));
+                        currentGuaTime = typeof item.time === 'string' ? item.time : '';
+                        const restoredDate = resolveGuaDate(item.timestamp, currentGuaTime);
+                        currentGuaTimestamp = restoredDate ? restoredDate.getTime() : 0;
+                        lateZiEnabled = typeof item.lateZi === 'boolean'
+                            ? item.lateZi
+                            : Boolean(loadSettingsFromStorage().lateZi);
+                        currentRecordId = item.id ?? null;
+                        document.getElementById('question-input').value = typeof item.question === 'string' ? item.question : '';
+                        document.getElementById('last-toss-info').textContent = '已从历史记录载入回看';
+                        renderBoard(true);
+
+                        if (typeof item.aiInterpretation === 'string' && item.aiInterpretation) {
+                            currentAiText = item.aiInterpretation;
+                            document.getElementById('ai-result-card').classList.remove('hidden');
+                            document.getElementById('ai-loading').classList.add('hidden');
+                            document.getElementById('ai-error').classList.add('hidden');
+                            document.getElementById('ai-style-used').textContent = (typeof item.aiStyleLabel === 'string' && item.aiStyleLabel) ? item.aiStyleLabel : '历史解读';
+                            document.getElementById('ai-model-tag').textContent = '本地记录';
+                            document.getElementById('ai-content').innerHTML = renderSafeMarkdown(currentAiText);
+                            document.getElementById('prompt-inspector').classList.add('hidden');
+                        } else {
+                            currentAiText = '';
+                            document.getElementById('ai-result-card').classList.add('hidden');
+                            document.getElementById('ai-content').innerHTML = '';
+                            document.getElementById('ai-error').classList.add('hidden');
+                            document.getElementById('prompt-inspector').classList.add('hidden');
+                        }
+                        document.getElementById('history-drawer').classList.add('hidden');
+                        showToast('已载入该条占卜记录');
+                    });
+                });
+
+                container.querySelectorAll('.btn-del-hist').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const idx = Number(btn.getAttribute('data-del-idx'));
+                        const next = getHistoryList();
+                        next.splice(idx, 1);
+                        saveHistoryList(next);
+                        renderHistoryList();
+                    });
+                });
+            }
+
+            /**
+             * =================================================================
+             * 11. 事件绑定与启动初始化
+             * =================================================================
+             */
+            function bindEvents() {
+                document.getElementById('btn-toss').addEventListener('click', tossOnce);
+                document.getElementById('btn-quick').addEventListener('click', quickGenerate);
+                document.getElementById('btn-reset').addEventListener('click', resetAll);
+
+                document.getElementById('btn-sound').addEventListener('click', () => {
+                    soundEnabled = !soundEnabled;
+                    document.getElementById('icon-sound-on').classList.toggle('hidden', !soundEnabled);
+                    document.getElementById('icon-sound-off').classList.toggle('hidden', soundEnabled);
+                    document.getElementById('btn-sound').classList.toggle('muted', !soundEnabled);
+                    showToast(soundEnabled ? '音效已开启' : '已静音');
+                });
+
+                document.getElementById('btn-ai-interpret').addEventListener('click', requestAiInterpretation);
+                document.getElementById('btn-retry-ai').addEventListener('click', requestAiInterpretation);
+                document.getElementById('btn-ai-stop').addEventListener('click', () => stopAiGeneration('user-stop'));
+                document.getElementById('btn-copy-ai').addEventListener('click', () => {
+                    copyText(currentAiText, '解读内容已复制');
+                });
+
+                document.getElementById('btn-settings').addEventListener('click', () => openSettingsModal('api'));
+                document.getElementById('btn-open-settings-quick').addEventListener('click', () => openSettingsModal('api'));
+                document.getElementById('btn-close-settings').addEventListener('click', closeSettingsModal);
+                document.getElementById('btn-cancel-settings').addEventListener('click', closeSettingsModal);
+                document.getElementById('settings-overlay').addEventListener('click', closeSettingsModal);
+                document.getElementById('tab-btn-api').addEventListener('click', () => switchSettingsTab('api'));
+                document.getElementById('tab-btn-prompt').addEventListener('click', () => switchSettingsTab('prompt'));
+
+                document.querySelectorAll('.provider-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const p = API_PROVIDERS[btn.getAttribute('data-provider')];
+                        if (!p) return;
+                        document.getElementById('api-base-url').value = p.baseUrl;
+                        document.getElementById('api-model').value = p.model;
+                    });
+                });
+
+                document.getElementById('btn-toggle-key').addEventListener('click', (e) => {
+                    const input = document.getElementById('api-key');
+                    const isPwd = input.type === 'password';
+                    input.type = isPwd ? 'text' : 'password';
+                    e.currentTarget.textContent = isPwd ? '隐藏' : '显示';
+                });
+
+                document.querySelectorAll('.style-preset-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const key = btn.getAttribute('data-style');
+                        const preset = PROMPT_PRESETS[key];
+                        if (!preset) return;
+                        draftStyleKey = key;
+                        document.getElementById('system-prompt-input').value = preset.text;
+                        syncModalStyleButtons();
+                        updatePromptCharCount();
+                    });
+                });
+
+                document.getElementById('system-prompt-input').addEventListener('input', (e) => {
+                    const val = e.target.value;
+                    const matchedKey = Object.keys(PROMPT_PRESETS).find(k => PROMPT_PRESETS[k].text === val);
+                    draftStyleKey = matchedKey || 'custom';
+                    syncModalStyleButtons();
+                    updatePromptCharCount();
+                });
+
+                document.getElementById('btn-reset-prompt').addEventListener('click', () => {
+                    draftStyleKey = 'traditional';
+                    document.getElementById('system-prompt-input').value = PROMPT_PRESETS.traditional.text;
+                    syncModalStyleButtons();
+                    updatePromptCharCount();
+                    showToast('已恢复默认提示词');
+                });
+
+                document.getElementById('btn-save-settings').addEventListener('click', () => {
+                    const baseUrlVal = document.getElementById('api-base-url').value.trim() || 'https://api.deepseek.com/v1';
+                    const check = buildAndValidateEndpoint(baseUrlVal);
+                    if (!check.ok) {
+                        switchSettingsTab('api');
+                        showApiTestMsg(check.error, false);
+                        return;
+                    }
+                    const promptText = document.getElementById('system-prompt-input').value.trim();
+                    if (promptText.length > MAX_SYSTEM_PROMPT_CHARS) {
+                        switchSettingsTab('prompt');
+                        showToast(`系统提示词过长（上限 ${MAX_SYSTEM_PROMPT_CHARS} 字），请精简后再保存`);
+                        return;
+                    }
+                    const remember = document.getElementById('chk-remember-key').checked;
+                    persistSettings({
+                        baseUrl: baseUrlVal,
+                        apiKey: document.getElementById('api-key').value.trim(),
+                        model: document.getElementById('api-model').value.trim() || 'deepseek-chat',
+                        styleKey: promptText ? draftStyleKey : 'traditional',
+                        systemPrompt: promptText || PROMPT_PRESETS.traditional.text
+                    }, remember);
+                    closeSettingsModal();
+                    if (memoryApiKey) {
+                        showToast(remember ? '设置已保存（Key 存于本设备）' : '设置已应用（Key 仅存内存，刷新即销毁）');
+                    } else {
+                        showToast('设置已保存');
+                    }
+                });
+
+                document.getElementById('btn-clear-api').addEventListener('click', () => {
+                    const saved = loadSettingsFromStorage();
+                    document.getElementById('api-key').value = '';
+                    document.getElementById('chk-remember-key').checked = false;
+                    persistSettings({
+                        ...saved,
+                        apiKey: ''
+                    }, false);
+                    updateKeyStatusText();
+                    showApiTestMsg('已彻底清除内存与本地保存的 API Key。', true);
+                });
+
+                document.getElementById('btn-test-api').addEventListener('click', async (e) => {
+                    const btn = e.currentTarget;
+                    const baseUrl = document.getElementById('api-base-url').value.trim();
+                    const apiKey = document.getElementById('api-key').value.trim();
+                    const model = document.getElementById('api-model').value.trim() || 'deepseek-chat';
+
+                    const check = buildAndValidateEndpoint(baseUrl);
+                    if (!check.ok) {
+                        showApiTestMsg(check.error, false);
+                        return;
+                    }
+                    if (!apiKey && !check.isLocal) {
+                        showApiTestMsg('请先填写 API Key 再测试连接。', false);
+                        return;
+                    }
+                    if (!confirmKeyTarget(check, Boolean(apiKey))) {
+                        showApiTestMsg('已取消：未向该地址发送 Key。', false);
+                        return;
+                    }
+                    btn.disabled = true;
+                    btn.textContent = '测试中…';
+                    showApiTestMsg('正在测试连接…', true);
+                    const headers = { 'Content-Type': 'application/json' };
+                    if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+                    const ctrl = new AbortController();
+                    const timer = setTimeout(() => ctrl.abort(), 15000);
+
+                    try {
+                        const res = await fetch(check.endpoint, {
+                            method: 'POST',
+                            headers,
+                            credentials: 'omit',
+                            referrerPolicy: 'no-referrer',
+                            cache: 'no-store',
+                            redirect: 'error',
+                            signal: ctrl.signal,
+                            body: JSON.stringify({
+                                model,
+                                messages: [{ role: 'user', content: '请回复“连接成功”' }],
+                                max_tokens: 16
+                            })
+                        });
+                        if (!res.ok) {
+                            let msg = `HTTP ${res.status}`;
+                            try { const j = await res.json(); msg = j.error?.message || msg; } catch {}
+                            throw new Error(scrubKey(msg, apiKey));
+                        }
+                        showApiTestMsg('连接成功！记得点击下方“保存设置”生效。', true);
+                    } catch (err) {
+                        const rawMsg = err.name === 'AbortError'
+                            ? '请求超时（15 秒），请检查网络或本地端口（CSP 默认仅放行 11434）'
+                            : (err.message || '网络异常或跨域（CORS）限制');
+                        showApiTestMsg(`连接失败：${scrubKey(rawMsg, apiKey)}`, false);
+                    } finally {
+                        clearTimeout(timer);
+                        btn.disabled = false;
+                        btn.textContent = '测试连接';
+                    }
+                });
+
+                const historyDrawer = document.getElementById('history-drawer');
+                document.getElementById('btn-history').addEventListener('click', () => {
+                    renderHistoryList();
+                    historyDrawer.classList.remove('hidden');
+                });
+                document.getElementById('btn-close-history').addEventListener('click', () => historyDrawer.classList.add('hidden'));
+                document.getElementById('history-overlay').addEventListener('click', () => historyDrawer.classList.add('hidden'));
+                document.getElementById('btn-clear-history').addEventListener('click', () => {
+                    if (getHistoryList().length === 0) return;
+                    if (!window.confirm('确定清空全部历史占卜记录吗？此操作不可撤销。')) return;
+                    saveHistoryList([]);
+                    renderHistoryList();
+                    showToast('已清空全部历史记录');
+                });
+
+                // Escape 关闭弹窗/抽屉
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        closeSettingsModal();
+                        historyDrawer.classList.add('hidden');
+                    }
+                });
+            }
+
+            window.addEventListener('DOMContentLoaded', () => {
+                const saved = loadSettingsFromStorage();
+                lateZiEnabled = Boolean(saved.lateZi);
+                if (saved.rememberKey && saved.apiKey) {
+                    memoryApiKey = saved.apiKey;
+                    isKeyRemembered = true;
+                } else {
+                    memoryApiKey = '';
+                    isKeyRemembered = false;
+                }
+                initCoins();
+                bindEvents();
+                renderBoard(false);
+                updateHistoryBadge();
+                updateApiStatusDot();
+                refreshCurrentStyleTag();
+            });
+        })();
+    </script>
+</body>
+</html>
